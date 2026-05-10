@@ -22,3 +22,5 @@ Recommended viewport meta tag for your web application:
 ```
 
 Checkout the mixed demo for an example showcasing the capabilities of this library!
+
+![Mixed demo](./mixed.gif)
