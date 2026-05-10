@@ -1,5 +1,5 @@
 import type { Component } from 'svelte';
-import type { StackLifecyclePhase, StackLifecyclePhaseMap } from './lifecycle.ts';
+import type { StackLifecyclePhaseMap } from './lifecycle.ts';
 
 export type StackRendererEntry<T extends Record<string, unknown> = Record<string, unknown>> = {
 	id: number;

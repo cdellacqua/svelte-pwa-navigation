@@ -5,7 +5,7 @@ import type { StackRendererEntry } from './stack-renderer.ts';
 const STACK_ENTRY_CTX = Symbol('StackEntryCtx');
 const STACK_CTX = Symbol('StackCtx');
 
-export type ComponentAndPropsPair<T extends Record<string, any>> = [
+export type ComponentAndPropsPair<T extends Record<string, unknown>> = [
 	component: Component<T>,
 	props: T
 ];
@@ -25,7 +25,7 @@ export type StackCtx = {
 		props: ComponentAndPropsPair<T>[1],
 		options?: StackPushOptions
 	): StackRendererEntry;
-	pushMany<Many extends Array<ComponentAndPropsPair<any>>>(
+	pushMany<Many extends Array<ComponentAndPropsPair<Record<string, unknown>>>>(
 		params: Many,
 		options?: StackPushOptions
 	): void;

@@ -23,7 +23,7 @@
 		</section>
 
 		<section class="content-list">
-			{#each Array.from({ length: 6 }, (_, index) => index + 1) as item}
+			{#each Array.from({ length: 6 }, (_, index) => index + 1) as item (item)}
 				<article>
 					<h2>Independent stack note {item}</h2>
 					<p>

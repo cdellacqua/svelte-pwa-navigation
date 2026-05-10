@@ -16,7 +16,7 @@
 		<h2>Deeper stack screen</h2>
 		<p>This sheet is presented from the pushed stack screen inside tab 1.</p>
 		<div class="sheet-copy">
-			{#each Array.from({ length: 4 }, (_, index) => index + 1) as item}
+			{#each Array.from({ length: 4 }, (_, index) => index + 1) as item (item)}
 				<p>
 					Sheet detail {item}. This content lives in a route-local sheet component and confirms
 					overlays still present above the nested tab and stack hierarchy.

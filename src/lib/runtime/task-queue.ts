@@ -9,7 +9,7 @@ type Job = {
 export function makeTaskQueue() {
 	let consuming = false;
 
-	let jobs: Array<Job> = [];
+	const jobs: Array<Job> = [];
 	async function consume() {
 		if (consuming) {
 			return;

@@ -23,6 +23,15 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['src/**/*.ts'],
+		languageOptions: {
+			parser: ts.parser,
+			parserOptions: {
+				projectService: true
+			}
+		}
+	},
+	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
 		languageOptions: {
 			parserOptions: {
@@ -34,13 +43,17 @@ export default defineConfig(
 		}
 	},
 	{
+		files: ['src/**/*.ts', 'src/**/*.svelte', 'src/**/*.svelte.ts', 'src/**/*.svelte.js'],
 		// Override or add rule settings here, such as:
 		// 'svelte/button-has-type': 'error'
 		rules: {
 			'@typescript-eslint/no-misused-promises': 'error',
 			'@typescript-eslint/no-floating-promises': 'error',
 			'@typescript-eslint/switch-exhaustiveness-check': 'error',
-			'@typescript-eslint/no-unused-vars': ['warn', {varsIgnorePattern: '^_', argsIgnorePattern: '^_'}],
-		},
+			'@typescript-eslint/no-unused-vars': [
+				'warn',
+				{ varsIgnorePattern: '^_', argsIgnorePattern: '^_' }
+			]
+		}
 	}
 );

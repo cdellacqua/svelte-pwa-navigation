@@ -46,7 +46,7 @@
 		</section>
 
 		<section class="content-list">
-			{#each Array.from({ length: 8 }, (_, index) => index + 1) as item}
+			{#each Array.from({ length: 8 }, (_, index) => index + 1) as item (item)}
 				<article>
 					<h2>Scrollable section {item}</h2>
 					<p>

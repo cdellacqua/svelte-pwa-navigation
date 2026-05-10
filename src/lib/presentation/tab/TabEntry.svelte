@@ -9,7 +9,6 @@
 	let {
 		Component,
 		props = {},
-		tabName,
 		lifecycleListeners,
 		useLifecycleListenerListenersChange,
 		tabIndex,
@@ -19,7 +18,6 @@
 	}: {
 		Component: SvelteComponent<Record<string, unknown>>;
 		props?: Record<string, unknown>;
-		tabName: string;
 		lifecycleListeners: TabLifecycleListeners;
 		useLifecycleListenerListenersChange(listeners: TabLifecycleListeners): void;
 		tabIndex: number;

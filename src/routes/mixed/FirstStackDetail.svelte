@@ -39,7 +39,7 @@
 		</section>
 
 		<section class="content-list">
-			{#each Array.from({ length: 7 }, (_, index) => index + 1) as item}
+			{#each Array.from({ length: 7 }, (_, index) => index + 1) as item (item)}
 				<article>
 					<h2>Detail note {item}</h2>
 					<p>

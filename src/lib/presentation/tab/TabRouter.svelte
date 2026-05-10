@@ -280,7 +280,6 @@
 				<TabEntry
 					Component={entry.component}
 					props={entry.props}
-					tabName={entry.name}
 					lifecycleListeners={lifecycleListenersByName.get(entry.name) ?? {}}
 					useLifecycleListenerListenersChange={(listeners) =>
 						lifecycleListenersByName.set(entry.name, listeners)}
