@@ -1,0 +1,73 @@
+import { getContext, setContext, type Component } from 'svelte';
+import type { StackLifecyclePhaseMap } from './lifecycle.ts';
+import type { StackRendererEntry } from './stack-renderer.ts';
+
+const STACK_ENTRY_CTX = Symbol('StackEntryCtx');
+const STACK_CTX = Symbol('StackCtx');
+
+export type ComponentAndPropsPair<T extends Record<string, any>> = [
+	component: Component<T>,
+	props: T
+];
+
+export type StackPushOptions = {
+	animated?: boolean;
+	dismissible?: boolean;
+};
+
+export type StackPopOptions = {
+	animated?: boolean;
+};
+
+export type StackCtx = {
+	push<T extends Record<string, unknown>>(
+		component: ComponentAndPropsPair<T>[0],
+		props: ComponentAndPropsPair<T>[1],
+		options?: StackPushOptions
+	): StackRendererEntry;
+	pushMany<Many extends Array<ComponentAndPropsPair<any>>>(
+		params: Many,
+		options?: StackPushOptions
+	): void;
+	pop(returnValue?: unknown, options?: StackPopOptions): void;
+};
+
+export type StackEntryCtx = {
+	/** per entry since it's may be transformed when performing `pushMany` */
+	readonly stackIndex: number;
+	get dismissible(): boolean;
+	set dismissible(v: boolean);
+	get draggableEl(): HTMLElement | undefined | null;
+	set draggableEl(v: HTMLElement | undefined | null);
+	readonly entryIndex: number;
+	useLifecycleListener<K extends keyof StackLifecyclePhaseMap>(
+		lifecyclePhase: K,
+		listener: StackLifecyclePhaseMap[K]
+	): void;
+};
+
+export function setStackEntryCtx(ctx: StackEntryCtx) {
+	setContext(STACK_ENTRY_CTX, ctx);
+}
+
+export function getStackEntryCtx(): StackEntryCtx {
+	const ctx = getContext<StackEntryCtx | undefined>(STACK_ENTRY_CTX);
+	if (!ctx) {
+		throw new Error('missing ctx');
+	}
+
+	return ctx;
+}
+
+export function setStackCtx(ctx: StackCtx) {
+	setContext(STACK_CTX, ctx);
+}
+
+export function getStackCtx(): StackCtx {
+	const ctx = getContext<StackCtx | undefined>(STACK_CTX);
+	if (!ctx) {
+		throw new Error('missing ctx');
+	}
+
+	return ctx;
+}

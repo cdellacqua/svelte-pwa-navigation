@@ -1,0 +1,57 @@
+<script lang="ts">
+	import { onDestroy, type Component as SvelteComponent } from 'svelte';
+	import { setStackEntryCtx } from './context.ts';
+	import type { StackRendererEntry } from './stack-renderer.ts';
+	let {
+		Component,
+		props = {},
+		dismissible = $bindable(),
+		draggableEl = $bindable(),
+		lifecycleListeners = $bindable(),
+		stackIndex,
+		entryIndex
+	}: {
+		Component: SvelteComponent<Record<string, unknown>>;
+		props?: Record<string, unknown>;
+		dismissible: boolean;
+		draggableEl?: HTMLElement | null;
+		lifecycleListeners: StackRendererEntry['lifecycleListeners'];
+		stackIndex: number;
+		entryIndex: number;
+	} = $props();
+
+	setStackEntryCtx({
+		get dismissible() {
+			return dismissible;
+		},
+		set dismissible(v) {
+			dismissible = v;
+		},
+		get draggableEl() {
+			return draggableEl;
+		},
+		set draggableEl(v) {
+			draggableEl = v;
+		},
+		get stackIndex() {
+			return stackIndex;
+		},
+		get entryIndex() {
+			return entryIndex;
+		},
+		useLifecycleListener(lifecyclePhase, listener) {
+			lifecycleListeners = {
+				...lifecycleListeners,
+				[lifecyclePhase]: [...(lifecycleListeners[lifecyclePhase] ?? []), listener]
+			};
+			onDestroy(() => {
+				lifecycleListeners = {
+					...lifecycleListeners,
+					[lifecyclePhase]: (lifecycleListeners[lifecyclePhase] ?? []).filter((l) => l !== listener)
+				};
+			});
+		}
+	});
+</script>
+
+<Component {...props} />
