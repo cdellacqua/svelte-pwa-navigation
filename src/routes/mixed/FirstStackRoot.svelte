@@ -4,6 +4,7 @@
 	import StackSurface from '$lib/presentation/stack/surfaces/StackSurface.svelte';
 	import FirstStackDetail from './FirstStackDetail.svelte';
 	import LocalDialog from './LocalDialog.svelte';
+	import LocalSheet from './LocalSheet.svelte';
 
 	const overlay = getOverlayCtx();
 	const stack = getStackCtx();
@@ -12,6 +13,10 @@
 	async function openDialog(): Promise<void> {
 		const result = await overlay.present(LocalDialog, {}, { dismissible: true });
 		lastDialog = result.kind === 'done' ? result.value : 'dismissed';
+	}
+
+	async function openSheet(): Promise<void> {
+		await overlay.present(LocalSheet, {}, { dismissible: true });
 	}
 
 	function push(): void {
@@ -30,6 +35,7 @@
 			</p>
 			<div class="actions">
 				<button type="button" onclick={openDialog}>Open dialog</button>
+				<button type="button" class="secondary" onclick={openSheet}>Open sheet</button>
 				<button type="button" class="secondary" onclick={push}>Push</button>
 			</div>
 		</section>
