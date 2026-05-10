@@ -16,7 +16,9 @@
 	const ctx = getStackEntryCtx();
 	let entryProgress = $derived(1 - clamp(ctx.entryIndex - ctx.stackIndex, 0, 1));
 	const transform = $derived(
-		entryProgress !== 1 ? `translateX(min(${(1 - entryProgress) * 100}%, ${(1 - entryProgress) * 480}px))` : undefined
+		entryProgress !== 1
+			? `translateX(min(${(1 - entryProgress) * 100}%, ${(1 - entryProgress) * 480}px))`
+			: undefined
 	);
 </script>
 
@@ -24,7 +26,12 @@
 	{#if hasBackdrop}
 		<div class="stack-surface__backdrop" style:opacity={entryProgress}></div>
 	{/if}
-	<div bind:this={ctx.draggableEl} style:transform style:opacity={entryProgress} class="stack-surface__inner">
+	<div
+		bind:this={ctx.draggableEl}
+		style:transform
+		style:opacity={entryProgress}
+		class="stack-surface__inner"
+	>
 		{@render children?.()}
 	</div>
 </div>

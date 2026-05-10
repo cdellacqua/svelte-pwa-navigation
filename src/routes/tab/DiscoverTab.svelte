@@ -28,7 +28,9 @@
 				<span>Gaming</span>
 				<div>
 					<h3>Clips, speedruns, and patch breakdowns</h3>
-					<p>The router only swaps peer destinations; it is not pretending these are nested steps.</p>
+					<p>
+						The router only swaps peer destinations; it is not pretending these are nested steps.
+					</p>
 				</div>
 			</article>
 		</div>

@@ -43,8 +43,8 @@
 				<article>
 					<h2>Detail note {item}</h2>
 					<p>
-						The pushed screen also owns its own overflow container, so the stack depth does not rely on
-						shared surfaces becoming scroll containers.
+						The pushed screen also owns its own overflow container, so the stack depth does not rely
+						on shared surfaces becoming scroll containers.
 					</p>
 				</article>
 			{/each}

@@ -18,8 +18,8 @@
 		<div class="sheet-copy">
 			{#each Array.from({ length: 4 }, (_, index) => index + 1) as item}
 				<p>
-					Sheet detail {item}. This content lives in a route-local sheet component and confirms overlays still
-					present above the nested tab and stack hierarchy.
+					Sheet detail {item}. This content lives in a route-local sheet component and confirms
+					overlays still present above the nested tab and stack hierarchy.
 				</p>
 			{/each}
 		</div>

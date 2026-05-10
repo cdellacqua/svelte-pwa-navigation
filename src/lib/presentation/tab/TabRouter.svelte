@@ -314,7 +314,7 @@
 	.tab-router__tab.is-active {
 		z-index: 1;
 	}
-	
+
 	[tabindex='-1']:focus {
 		outline: none;
 	}

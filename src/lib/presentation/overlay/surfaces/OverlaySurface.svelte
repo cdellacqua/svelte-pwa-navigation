@@ -12,17 +12,10 @@
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
 	const progress = $derived(1 - clamp(ctx.entryIndex - ctx.stackIndex, 0, 1));
-	const transform = $derived(
-		progress !== 1 ? `translateY(${(1 - progress) * 24}px)` : undefined
-	);
+	const transform = $derived(progress !== 1 ? `translateY(${(1 - progress) * 24}px)` : undefined);
 </script>
 
-<div
-	{...forward}
-	class:overlay-surface={true}
-	style:opacity={progress}
-	style:transform
->
+<div {...forward} class:overlay-surface={true} style:opacity={progress} style:transform>
 	<div class="overlay-surface__inner">
 		{@render children?.()}
 	</div>

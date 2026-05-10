@@ -81,7 +81,7 @@
 			stackIndex.skip().then(() => {
 				animateSnapBack();
 			}, noop);
-		},
+		}
 	});
 </script>
 

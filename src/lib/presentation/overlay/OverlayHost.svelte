@@ -93,23 +93,24 @@
 					stackRenderer.pop(returnValue, closeOptions);
 				}
 
-				stackRenderer.push(PresentedOverlay<TResult, T>, {
-					Presented: component,
-					props,
-					done(value, closeOptions) {
-						closeOnce(
-							{ kind: 'done', value } satisfies Dismissible<TResult>,
-							closeOptions
-						);
+				stackRenderer.push(
+					PresentedOverlay<TResult, T>,
+					{
+						Presented: component,
+						props,
+						done(value, closeOptions) {
+							closeOnce({ kind: 'done', value } satisfies Dismissible<TResult>, closeOptions);
+						},
+						dismiss(closeOptions) {
+							closeOnce(undefined, closeOptions);
+						},
+						resolve
 					},
-					dismiss(closeOptions) {
-						closeOnce(undefined, closeOptions);
-					},
-					resolve
-				}, {
-					animated: options?.animated,
-					dismissible: options?.dismissible
-				});
+					{
+						animated: options?.animated,
+						dismissible: options?.dismissible
+					}
+				);
 			});
 		},
 		get stackIndex() {
@@ -148,7 +149,7 @@
 			stackIndex.skip().then(() => {
 				animateSnapBack();
 			}, noop);
-		},
+		}
 	});
 
 	function isSurfaceScrolledToTop(initialTarget: EventTarget | null): boolean {

@@ -10,8 +10,8 @@
 			<p class="eyebrow">Home</p>
 			<h2>Your daily mix</h2>
 			<p>
-				This screen acts like a landing feed: one destination among peers, not a step in a
-				workflow. The tab context still tells the screen where it sits in the router.
+				This screen acts like a landing feed: one destination among peers, not a step in a workflow.
+				The tab context still tells the screen where it sits in the router.
 			</p>
 		</div>
 
@@ -37,7 +37,9 @@
 			</article>
 			<article>
 				<h3>Continue watching</h3>
-				<p>Resume the long-form deep dive you paused last night without leaving this destination.</p>
+				<p>
+					Resume the long-form deep dive you paused last night without leaving this destination.
+				</p>
 			</article>
 		</div>
 	</section>

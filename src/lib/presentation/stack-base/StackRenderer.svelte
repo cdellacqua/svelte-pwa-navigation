@@ -146,7 +146,6 @@
 	}
 
 	async function settlePop(options?: StackPopOptions): Promise<void> {
-
 		if (options?.animated === false) {
 			await stackIndex.skip(entries.length - 2);
 			return;

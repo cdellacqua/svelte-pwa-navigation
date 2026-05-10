@@ -27,8 +27,8 @@
 				<article>
 					<h2>Independent stack note {item}</h2>
 					<p>
-						This tab owns a separate StackRouter instance even though it does not participate in the tab 1
-						push and overlay workflow.
+						This tab owns a separate StackRouter instance even though it does not participate in the
+						tab 1 push and overlay workflow.
 					</p>
 				</article>
 			{/each}

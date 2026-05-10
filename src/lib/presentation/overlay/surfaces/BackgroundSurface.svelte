@@ -14,13 +14,17 @@
 	const ctx = getOverlayCtx();
 
 	const overlayValue = $derived(clamp(ctx.stackIndex + 1, 0, 1));
-	const transform = $derived(
-		overlayValue === 0 ? undefined : `scale(${1 - overlayValue * 0.015})`
-	);
+	const transform = $derived(overlayValue === 0 ? undefined : `scale(${1 - overlayValue * 0.015})`);
 	const opacity = $derived(overlayValue === 0 ? undefined : 1 - overlayValue * 0.08);
 </script>
 
-<div {...forward} class:background-surface={true} style:transform style:opacity inert={ctx.stackIndex !== -1}>
+<div
+	{...forward}
+	class:background-surface={true}
+	style:transform
+	style:opacity
+	inert={ctx.stackIndex !== -1}
+>
 	{@render children?.()}
 </div>
 

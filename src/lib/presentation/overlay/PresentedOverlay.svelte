@@ -1,11 +1,7 @@
 <script lang="ts" generics="TResult,T extends Record<string, unknown>">
 	import type { Component } from 'svelte';
 	import { getStackEntryCtx } from '../stack-base/context.ts';
-	import {
-		setOverlayEntryCtx,
-		type Dismissible,
-		type OverlayCloseOptions
-	} from './context.ts';
+	import { setOverlayEntryCtx, type Dismissible, type OverlayCloseOptions } from './context.ts';
 
 	let {
 		Presented,

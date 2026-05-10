@@ -31,9 +31,9 @@
 		<p class="eyebrow">Demo Route</p>
 		<h1>TabRouter as app-level navigation</h1>
 		<p>
-			This version treats tabs as peer destinations, closer to a mobile app shell than a
-			drill-down workflow. Each tab is an independent screen, and the tab list stays fixed at
-			the bottom of the frame.
+			This version treats tabs as peer destinations, closer to a mobile app shell than a drill-down
+			workflow. Each tab is an independent screen, and the tab list stays fixed at the bottom of the
+			frame.
 		</p>
 	</section>
 
