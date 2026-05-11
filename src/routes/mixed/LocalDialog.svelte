@@ -24,7 +24,7 @@
 
 <style>
 	.dialog-card {
-		width: min(24rem, calc(100vw - 2rem));
+		width: min(24rem, calc(100% - 2rem));
 		padding: 1.25rem;
 		border-radius: 1.4rem;
 		background: white;
