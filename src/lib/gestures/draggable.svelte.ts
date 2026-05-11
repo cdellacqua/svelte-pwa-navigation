@@ -199,6 +199,23 @@ export function useDraggable({
 	let dragging = $state(false);
 	let velocity = $state<Vec2D>(zeroVec());
 
+	const recordTranslationSample = (coords: Vec2D) => {
+		const now = performance.now();
+		const previousTranslation = prevTranslationData;
+
+		if (previousTranslation) {
+			const elapsedSeconds = (now - previousTranslation.timestamp) / 1000;
+			if (elapsedSeconds > 0) {
+				velocity = Vec2DMath.scale(
+					1 / elapsedSeconds,
+					Vec2DMath.sub(coords, previousTranslation.coords)
+				);
+			}
+		}
+
+		prevTranslationData = { coords, timestamp: now };
+	};
+
 	const resetState = (dispatchDragEnd = true) => {
 		if (dispatchDragEnd && state.type === 'dragging') {
 			onDragEnd?.({
@@ -236,6 +253,13 @@ export function useDraggable({
 
 	const draggableDisabled = () => disabled?.() ?? false;
 	const dragSubscriptionsDisabled = () => draggableDisabled() || !currentDraggableEl();
+	const latestKnownCoords = (): Vec2D => {
+		if (state.type === 'idle') {
+			return zeroVec();
+		}
+
+		return prevTranslationData?.coords ?? state.initialCoords;
+	};
 
 	const handleEventModifiers = (
 		e: NativeEventData,
@@ -258,14 +282,7 @@ export function useDraggable({
 
 		const coords = getCoords();
 		handleEventModifiers(e, state.initialCoords, coords, 'end');
-
-		if (prevTranslationData) {
-			const now = performance.now();
-			const decayFactor = now - prevTranslationData.timestamp;
-			if (decayFactor > 0) {
-				velocity = Vec2DMath.scale(1 / (1 + Math.exp(decayFactor / 1000)), velocity);
-			}
-		}
+		recordTranslationSample(coords);
 
 		onDragEnd?.({
 			coords,
@@ -353,20 +370,7 @@ export function useDraggable({
 			return;
 		}
 
-		const now = performance.now();
-		const previousTranslation = prevTranslationData;
-
-		if (previousTranslation) {
-			const elapsedSeconds = (now - previousTranslation.timestamp) / 1000;
-			if (elapsedSeconds > 0) {
-				velocity = Vec2DMath.scale(
-					1 / elapsedSeconds,
-					Vec2DMath.sub(coords, previousTranslation.coords)
-				);
-			}
-		}
-
-		prevTranslationData = { coords, timestamp: now };
+		recordTranslationSample(coords);
 		handleEventModifiers(e, state.initialCoords, coords, 'running');
 		dragging = true;
 		onDragMove?.({
@@ -396,8 +400,8 @@ export function useDraggable({
 		}
 
 		const touch = findTouchByIdentifier(e.changedTouches, state.touchId);
-		if (touch && state.type === 'dragging') {
-			handleEnd(e, () => coordsFromTouch(touch));
+		if (state.type === 'dragging') {
+			handleEnd(e, () => (touch ? coordsFromTouch(touch) : latestKnownCoords()));
 			return;
 		}
 
