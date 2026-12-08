@@ -24,3 +24,24 @@ Recommended viewport meta tag for your web application:
 Checkout the mixed demo for an example showcasing the capabilities of this library!
 
 ![Mixed demo](./mixed.gif)
+
+## Sheets and the on-screen keyboard
+
+Sheets lay out above the on-screen keyboard. By default they fit their content; pass `size="fill"`
+to keep the height independent of it, e.g. for a sheet with a search input and a filtered list:
+
+```svelte
+<SheetSurface size="fill">...</SheetSurface>
+```
+
+Sheets pad their bottom by `env(safe-area-inset-bottom)`. Set `--overlay-bottom-inset` on the
+`OverlayHost` or any of its ancestors to use a different length (with a unit: `0px`, not `0`). For
+example, if the host is `100lvh` tall and extends behind the browser's bar:
+
+```css
+:root {
+	--overlay-bottom-inset: calc(env(safe-area-inset-bottom, 0px) + 100lvh - 100dvh);
+}
+```
+
+While the keyboard is open, the space it takes up is subtracted from this padding.

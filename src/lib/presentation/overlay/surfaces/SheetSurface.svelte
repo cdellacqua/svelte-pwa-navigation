@@ -11,12 +11,15 @@
 		inset = '1.5rem',
 		maxWidth = '42rem',
 		radius = '1rem 1rem 0 0',
+		size = 'content',
 		...forward
 	}: {
 		children?: Snippet;
 		inset?: string;
 		maxWidth?: string;
 		radius?: string;
+		/** `content` fits the children; `fill` takes all the available height regardless of them. */
+		size?: 'content' | 'fill';
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
 	let surfaceEl = $state<HTMLElement | null>(null);
@@ -35,10 +38,12 @@
 	});
 	const depthRatio = $derived(ctx.stackIndex - ctx.entryIndex);
 	const progress = $derived(1 - clamp(-depthRatio, 0, 1));
+	// The keyboard inset is included because the keyboard may hide, and stop covering the sheet, while
+	// the sheet is still leaving.
 	const transform = $derived(
 		depthRatio !== 0
 			? `translateZ(${-5 * depthRatio}px) 			
-					translateY(calc(${(1 - progress) * 100}% - ${depthRatio * 5}px))
+					translateY(calc(${1 - progress} * (100% + var(--overlay-keyboard-inset, 0px)) - ${depthRatio * 5}px))
 					rotateX(${depthRatio * 2}deg)`
 			: undefined
 	);
@@ -75,7 +80,12 @@
 		onclick={ctx.dismissible ? dismiss : undefined}
 	></div>
 	<div class="sheet-surface__frame">
-		<div bind:this={surfaceEl} class="sheet-surface__inner" style:transform>
+		<div
+			bind:this={surfaceEl}
+			class="sheet-surface__inner"
+			class:sheet-surface__inner--fill={size === 'fill'}
+			style:transform
+		>
 			{@render children?.()}
 		</div>
 	</div>
@@ -101,8 +111,9 @@
 
 	.sheet-surface__frame {
 		position: absolute;
-		inset: 0;
+		inset: 0 0 var(--overlay-keyboard-inset, 0px);
 		display: grid;
+		grid-template-rows: minmax(0, 1fr);
 		justify-items: center;
 		align-items: end;
 		pointer-events: none;
@@ -123,7 +134,17 @@
 		transform-origin: bottom center;
 		display: grid;
 		grid-template-rows: minmax(0, 1fr);
-		padding: 0px env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+		/* The keyboard inset already clears whatever the bottom inset is meant to avoid. */
+		padding: 0px env(safe-area-inset-right, 0px)
+			max(
+				0px,
+				var(--overlay-bottom-inset, env(safe-area-inset-bottom, 0px)) -
+					var(--overlay-keyboard-inset, 0px)
+			)
 			env(safe-area-inset-left, 0px);
+	}
+
+	.sheet-surface__inner--fill {
+		height: calc(100% - var(--sheet-surface-inset) - env(safe-area-inset-top, 0px));
 	}
 </style>

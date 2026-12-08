@@ -3,6 +3,8 @@
 	const SHEET_SCROLL_TOP_TOLERANCE = 2;
 	const SHEET_DISMISS_DISTANCE = 120;
 	const SHEET_DISMISS_VELOCITY = 900;
+	// Smaller differences come from browser toolbars rather than an on-screen keyboard.
+	const KEYBOARD_MIN_HEIGHT = 120;
 </script>
 
 <script lang="ts">
@@ -47,8 +49,52 @@
 		push: StackCtx['push'];
 	}>(null!);
 
-	function topEntryHeight(): number {
-		return Math.max(topEntry?.draggableEl?.offsetHeight ?? 0, 1);
+	let hostEl = $state<HTMLElement | null>(null);
+	let keyboardInset = $state(0);
+
+	const stackIndexTarget = stackIndex.target$;
+	// The top entry is being dismissed or dragged.
+	const topEntryLeaving = $derived($stackIndexTarget < entries.length - 1);
+
+	// Only `resize` is observed: following the visual viewport's scroll or offset
+	// would make sheets chase the browser's own panning.
+	$effect(() => {
+		const viewport = window.visualViewport;
+		const host = hostEl;
+		if (!viewport || !host || entries.length === 0) {
+			keyboardInset = 0;
+			return;
+		}
+
+		// Dismissing a sheet often hides the keyboard too: reacting to that would make the sheet jump
+		// mid-animation, so the inset stays as it is until the entry is gone or back in place.
+		if (topEntryLeaving) {
+			return;
+		}
+
+		const update = () => {
+			// Multiplying by the scale cancels out pinch zoom.
+			const visibleHeight = viewport.height * viewport.scale;
+			const covered = document.documentElement.clientHeight - visibleHeight;
+			if (covered <= KEYBOARD_MIN_HEIGHT) {
+				keyboardInset = 0;
+				return;
+			}
+
+			// Adding scrollY keeps the result stable when revealing the input scrolls the document.
+			const hostBottom = host.getBoundingClientRect().bottom + window.scrollY;
+			// The host may end above the layout viewport's bottom edge, or below it (e.g. `100lvh`).
+			keyboardInset = Math.max(0, hostBottom - visibleHeight);
+		};
+
+		update();
+		viewport.addEventListener('resize', update);
+		return () => viewport.removeEventListener('resize', update);
+	});
+
+	// How far the top entry travels to leave the host, see SheetSurface's transform.
+	function topEntryTravel(): number {
+		return Math.max((topEntry?.draggableEl?.offsetHeight ?? 0) + keyboardInset, 1);
 	}
 
 	function dragOffset(coords: { y: number }, initialCoords: { y: number }): number {
@@ -57,7 +103,7 @@
 
 	function dragTarget(offset: number): number {
 		return clamp(
-			entries.length - 1 - offset / topEntryHeight(),
+			entries.length - 1 - offset / topEntryTravel(),
 			entries.length - 2,
 			entries.length - 1
 		);
@@ -179,7 +225,13 @@
 
 {@render children?.({ stackIndex: $stackIndex })}
 
-<div {...forward} class:overlay-host={true}>
+<!-- The inset is written even when zero so that a nested host doesn't inherit the outer one's. -->
+<div
+	bind:this={hostEl}
+	{...forward}
+	class:overlay-host={true}
+	style:--overlay-keyboard-inset={`${keyboardInset}px`}
+>
 	<StackRenderer
 		bind:this={stackRenderer}
 		{stackIndex}
