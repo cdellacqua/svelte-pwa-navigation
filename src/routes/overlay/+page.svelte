@@ -1,6 +1,10 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import OverlayHost from '$lib/presentation/overlay/OverlayHost.svelte';
 	import DemoShell from './DemoShell.svelte';
+
+	// Add `?systemBack=false` to the URL to try the opt-out.
+	const systemBack = $derived(page.url.searchParams.get('systemBack') !== 'false');
 </script>
 
 <svelte:head>
@@ -12,7 +16,7 @@
 </svelte:head>
 
 <div class="app">
-	<OverlayHost>
+	<OverlayHost {systemBack}>
 		{#snippet children({ stackIndex })}
 			<DemoShell {stackIndex} />
 		{/snippet}

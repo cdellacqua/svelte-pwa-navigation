@@ -40,6 +40,21 @@
 		lastResult = result.kind;
 	}
 
+	async function openNonDismissibleDialog(): Promise<void> {
+		const result = await overlay.present(
+			DemoDialog,
+			{
+				title: 'Accept the new terms?',
+				body: 'This dialog can only be closed with one of its buttons.'
+			},
+			{
+				dismissible: false
+			}
+		);
+
+		lastResult = result.kind;
+	}
+
 	async function openScrollableDialog(): Promise<void> {
 		const result = await overlay.present(DemoDialog, {
 			title: 'Review checkout policy changes',
@@ -140,6 +155,9 @@
 				<button type="button" onclick={openDialog}>Open dialog</button>
 				<button type="button" class="secondary" onclick={openDialogWithoutAnimation}
 					>Open dialog without animation</button
+				>
+				<button type="button" class="secondary" onclick={openNonDismissibleDialog}
+					>Open non-dismissible dialog</button
 				>
 				<button type="button" class="secondary" onclick={openScrollableDialog}
 					>Open long dialog</button
