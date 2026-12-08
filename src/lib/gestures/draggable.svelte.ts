@@ -1,5 +1,7 @@
 import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
 
+const VELOCITY_WINDOW_MS = 100;
+
 export type Vec2D = {
 	x: number;
 	y: number;
@@ -195,31 +197,30 @@ export function useDraggable({
 	draggableEl
 }: UseDraggableParams): UseDraggableResult {
 	let state: DraggableState = { type: 'idle' };
-	let prevTranslationData: { coords: Vec2D; timestamp: number } | null = null;
+	/** The latest ones, oldest first. */
+	let samples: Array<{ coords: Vec2D; timestamp: number }> = [];
 	let dragging = $state(false);
 	let velocity = $state<Vec2D>(zeroVec());
 
-	const recordTranslationSample = (coords: Vec2D) => {
-		const now = performance.now();
-		const previousTranslation = prevTranslationData;
+	// A finger is released where it last moved to, so the velocity of the last step alone would always
+	// be zero. Averaging over a short time still makes it zero for a finger that stops before leaving.
+	const recordSample = (coords: Vec2D, timestamp: number) => {
+		samples = [...samples, { coords, timestamp }].filter(
+			(sample) => timestamp - sample.timestamp <= VELOCITY_WINDOW_MS
+		);
 
-		if (previousTranslation) {
-			const elapsedSeconds = (now - previousTranslation.timestamp) / 1000;
-			if (elapsedSeconds > 0) {
-				velocity = Vec2DMath.scale(
-					1 / elapsedSeconds,
-					Vec2DMath.sub(coords, previousTranslation.coords)
-				);
-			}
-		}
-
-		prevTranslationData = { coords, timestamp: now };
+		const [oldest] = samples;
+		const elapsedSeconds = (timestamp - oldest.timestamp) / 1000;
+		velocity =
+			elapsedSeconds > 0
+				? Vec2DMath.scale(1 / elapsedSeconds, Vec2DMath.sub(coords, oldest.coords))
+				: zeroVec();
 	};
 
 	const resetState = (dispatchDragEnd = true) => {
 		if (dispatchDragEnd && state.type === 'dragging') {
 			onDragEnd?.({
-				coords: prevTranslationData?.coords ?? state.initialCoords,
+				coords: samples.at(-1)?.coords ?? state.initialCoords,
 				initialCoords: state.initialCoords,
 				velocity,
 				initialTarget: state.initialTarget
@@ -227,7 +228,7 @@ export function useDraggable({
 		}
 
 		state = { type: 'idle' };
-		prevTranslationData = null;
+		samples = [];
 		dragging = false;
 		velocity = zeroVec();
 	};
@@ -258,7 +259,7 @@ export function useDraggable({
 			return zeroVec();
 		}
 
-		return prevTranslationData?.coords ?? state.initialCoords;
+		return samples.at(-1)?.coords ?? state.initialCoords;
 	};
 
 	const handleEventModifiers = (
@@ -275,19 +276,20 @@ export function useDraggable({
 		}
 	};
 
-	const handleEnd = (e: NativeEventData, getCoords: () => Vec2D) => {
+	const handleEnd = (e: TouchEvent & NativeEventData, getCoords: () => Vec2D) => {
 		if (state.type === 'idle' || state.type === 'pending') {
 			return;
 		}
 
 		const coords = getCoords();
 		handleEventModifiers(e, state.initialCoords, coords, 'end');
-		recordTranslationSample(coords);
+		recordSample(coords, e.timeStamp);
 
 		onDragEnd?.({
 			coords,
 			initialCoords: state.initialCoords,
-			velocity,
+			// Being interrupted isn't a flick.
+			velocity: e.type === 'touchcancel' ? zeroVec() : velocity,
 			initialTarget: state.initialTarget
 		});
 
@@ -306,13 +308,13 @@ export function useDraggable({
 		}
 
 		velocity = zeroVec();
+		samples = [{ coords, timestamp: e.timeStamp }];
 		state = {
 			type: 'pending',
 			initialCoords: coords,
 			initialTarget: e.target,
 			touchId: touch.identifier
 		};
-		prevTranslationData = { coords, timestamp: performance.now() };
 	};
 
 	const onTouchMove = (e: TouchEvent & NativeEventData) => {
@@ -330,6 +332,7 @@ export function useDraggable({
 		const coords = coordsFromTouch(touch);
 		const translation = Vec2DMath.sub(coords, state.initialCoords);
 		const direction = dominantDirection(translation, axisThreshold);
+		recordSample(coords, e.timeStamp);
 
 		if (state.type === 'pending') {
 			if (direction === 'undetermined') {
@@ -362,7 +365,6 @@ export function useDraggable({
 				initialTarget: state.initialTarget,
 				touchId: touch.identifier
 			};
-			prevTranslationData = { coords, timestamp: performance.now() };
 			onDragStart?.({ initialCoords: state.initialCoords, initialTarget: state.initialTarget });
 		}
 
@@ -370,7 +372,6 @@ export function useDraggable({
 			return;
 		}
 
-		recordTranslationSample(coords);
 		handleEventModifiers(e, state.initialCoords, coords, 'running');
 		dragging = true;
 		onDragMove?.({
