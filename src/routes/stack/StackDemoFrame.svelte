@@ -41,9 +41,13 @@
 
 <style>
 	.frame {
-		min-height: 100vh;
+		block-size: 100%;
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
 		padding: 2rem 1.25rem 3rem;
 		display: grid;
+		/* Don't let wide content stretch the column past the padding. */
+		grid-template-columns: minmax(0, 1fr);
 		place-items: center;
 	}
 
@@ -104,6 +108,7 @@
 	.meta-grid p {
 		margin-bottom: 0;
 		line-height: 1.5;
+		overflow-wrap: anywhere;
 	}
 
 	.slot-area {

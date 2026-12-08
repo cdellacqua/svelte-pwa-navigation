@@ -28,19 +28,21 @@
 	/>
 </svelte:head>
 
-<OverlayHost>
-	<BackgroundSurface>
-		<div class="page-shell">
-			<section class="phone-frame">
-				<TabRouter {tabs} initialTabName="tab1">
-					{#snippet children({ tabIndex, goToTab })}
-						<TabBar {tabIndex} {goToTab} />
-					{/snippet}
-				</TabRouter>
-			</section>
-		</div>
-	</BackgroundSurface>
-</OverlayHost>
+<div class="app">
+	<OverlayHost>
+		<BackgroundSurface>
+			<div class="page-shell">
+				<section class="phone-frame">
+					<TabRouter {tabs} initialTabName="tab1">
+						{#snippet children({ tabIndex, goToTab })}
+							<TabBar {tabIndex} {goToTab} />
+						{/snippet}
+					</TabRouter>
+				</section>
+			</div>
+		</BackgroundSurface>
+	</OverlayHost>
+</div>
 
 <style>
 	:global(html),
@@ -58,22 +60,29 @@
 		color: #18212b;
 	}
 
-	:global(body > div) {
-		min-height: 100vh;
+	/* Exactly the visible viewport: anything taller lets the page scroll under the status bar, and
+	   the host has to match the content for sheets to reach its bottom edge. */
+	.app {
+		position: relative;
+		block-size: 100dvh;
+		overflow: hidden;
+		/* Sheets pad their own content, so that their background reaches the bottom edge. */
+		--overlay-bottom-inset: 0px;
 	}
 
 	.page-shell {
 		box-sizing: border-box;
-		min-height: 100vh;
+		min-height: 100dvh;
 		display: grid;
 		place-items: center;
 		padding: 1.5rem;
 	}
 
 	.phone-frame {
+		box-sizing: border-box;
 		position: relative;
 		inline-size: min(100%, 27rem);
-		block-size: min(85vh, 52rem);
+		block-size: min(85dvh, 52rem);
 		border-radius: 2rem;
 		overflow: hidden;
 		border: 1px solid rgb(15 23 42 / 0.08);
@@ -87,7 +96,7 @@
 		}
 
 		.phone-frame {
-			block-size: min(100vh - 1.5rem, 52rem);
+			block-size: min(100dvh - 1.5rem, 52rem);
 			border-radius: 1.5rem;
 		}
 	}

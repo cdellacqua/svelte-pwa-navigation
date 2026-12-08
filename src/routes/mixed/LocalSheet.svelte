@@ -32,7 +32,9 @@
 
 <style>
 	.sheet-card {
-		padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+		padding: 1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
 		display: grid;
 		gap: 0.85rem;
 		background: white;

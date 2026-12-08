@@ -90,6 +90,8 @@
 <style>
 	.sheet {
 		padding: 0.85rem 1.25rem 1.4rem;
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
 		background: #fff8f1;
 		box-shadow: 0 -24px 60px rgb(27 23 17 / 0.2);
 	}

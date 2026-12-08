@@ -11,8 +11,20 @@
 	/>
 </svelte:head>
 
-<OverlayHost>
-	{#snippet children({ stackIndex })}
-		<DemoShell {stackIndex} />
-	{/snippet}
-</OverlayHost>
+<div class="app">
+	<OverlayHost>
+		{#snippet children({ stackIndex })}
+			<DemoShell {stackIndex} />
+		{/snippet}
+	</OverlayHost>
+</div>
+
+<style>
+	/* Exactly the visible viewport: the background scrolls inside it, so that scrolling can't move the
+	   host and its overlays. */
+	.app {
+		position: relative;
+		block-size: 100dvh;
+		overflow: hidden;
+	}
+</style>

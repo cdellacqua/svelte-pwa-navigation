@@ -3,6 +3,7 @@
 	import { getOverlayCtx } from '../../lib/index.js';
 	import DemoDialog from './DemoDialog.svelte';
 	import DemoOverlay from './DemoOverlay.svelte';
+	import DemoFilterSheet from './DemoFilterSheet.svelte';
 	import DemoSheet from './DemoSheet.svelte';
 
 	let {
@@ -115,6 +116,14 @@
 
 		lastResult = result.kind;
 	}
+
+	async function openFilterSheet(size: 'content' | 'fill'): Promise<void> {
+		const result = await overlay.present<string, { size: 'content' | 'fill' }>(DemoFilterSheet, {
+			size
+		});
+
+		lastResult = result.kind === 'done' ? result.value : result.kind;
+	}
 </script>
 
 <BackgroundSurface>
@@ -139,6 +148,12 @@
 				<button type="button" class="secondary" onclick={openSheet}>Open sheet</button>
 				<button type="button" class="secondary" onclick={openScrollableSheet}
 					>Open long sheet</button
+				>
+				<button type="button" class="secondary" onclick={() => openFilterSheet('fill')}
+					>Open filter sheet (fill)</button
+				>
+				<button type="button" class="secondary" onclick={() => openFilterSheet('content')}
+					>Open filter sheet (content)</button
 				>
 			</div>
 		</section>
@@ -172,7 +187,9 @@
 
 	.demo-shell {
 		box-sizing: border-box;
-		min-height: 100vh;
+		block-size: 100dvh;
+		overflow-y: auto;
+		overscroll-behavior-y: contain;
 		padding: 3rem 1.25rem 4rem;
 	}
 
