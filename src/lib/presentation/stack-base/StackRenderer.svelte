@@ -93,6 +93,7 @@
 			layerEl: null,
 			dismissible: options?.dismissible ?? true,
 			draggableEl: null,
+			dismissEdge: 'bottom',
 			component: component as StackRendererEntry['component'],
 			props,
 			lifecycleListeners: {},
@@ -323,6 +324,7 @@
 				{isTop}
 				bind:dismissible={entry.dismissible}
 				bind:draggableEl={entry.draggableEl}
+				bind:dismissEdge={entry.dismissEdge}
 				bind:lifecycleListeners={entry.lifecycleListeners}
 			/>
 		</div>

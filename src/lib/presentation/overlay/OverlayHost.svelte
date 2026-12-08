@@ -1,6 +1,6 @@
 <script module lang="ts">
 	const SHEET_GESTURE_DECISION_THRESHOLD = 10;
-	const SHEET_SCROLL_TOP_TOLERANCE = 2;
+	const SHEET_SCROLL_TOLERANCE = 2;
 	const SHEET_DISMISS_DISTANCE = 120;
 	const SHEET_DISMISS_VELOCITY = 900;
 	// Smaller differences come from browser toolbars rather than an on-screen keyboard.
@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-	import { useDraggable } from '$lib/gestures/draggable.svelte.js';
+	import { useDraggable, type DragEdge, type Vec2D } from '$lib/gestures/draggable.svelte.js';
 	import { clamp } from '$lib/math/clamp.js';
 	import { noop } from '$lib/runtime/noop.js';
 	import { makeSpringStore } from '@universal-stores/spring';
@@ -23,6 +23,7 @@
 		setOverlayCtx,
 		type Dismissible
 	} from './context.ts';
+	import { EDGE_DIRECTION, towardsEdge } from './edge.ts';
 	import type { StackCtx } from '../stack-base/context.ts';
 
 	type OverlayRenderState = {
@@ -95,13 +96,19 @@
 		return () => viewport.removeEventListener('resize', update);
 	});
 
+	const dismissEdge = $derived(topEntry?.dismissEdge ?? 'bottom');
+
 	// How far the top entry travels to leave the host, see SheetSurface's transform.
 	function topEntryTravel(): number {
-		return Math.max((topEntry?.draggableEl?.offsetHeight ?? 0) + keyboardInset, 1);
+		const el = topEntry?.draggableEl;
+		const length =
+			(EDGE_DIRECTION[dismissEdge].axis === 'y' ? el?.offsetHeight : el?.offsetWidth) ?? 0;
+		return Math.max(length + (dismissEdge === 'bottom' ? keyboardInset : 0), 1);
 	}
 
-	function dragOffset(coords: { y: number }, initialCoords: { y: number }): number {
-		return Math.max(0, coords.y - initialCoords.y - SHEET_GESTURE_DECISION_THRESHOLD);
+	function dragOffset(coords: Vec2D, initialCoords: Vec2D): number {
+		const distance = towardsEdge(dismissEdge, coords) - towardsEdge(dismissEdge, initialCoords);
+		return Math.max(0, distance - SHEET_GESTURE_DECISION_THRESHOLD);
 	}
 
 	function dragTarget(offset: number): number {
@@ -116,52 +123,55 @@
 		stackIndex.target$.set(entries.length - 1);
 	}
 
-	setOverlayCtx({
-		present<TResult, T extends Record<string, unknown>>(
-			component: Component<
-				T & {
-					done(v: TResult, options?: OverlayCloseOptions): void;
-					dismiss(options?: OverlayCloseOptions): void;
-				}
-			>,
-			props: T,
-			options?: OverlayOptions
-		) {
-			return new Promise<Dismissible<TResult>>((resolve) => {
-				let didRequestClose = false;
+	// Not a method of the object below: svelte-check can't parse generic ones.
+	function present<TResult, T extends Record<string, unknown>>(
+		component: Component<
+			T & {
+				done(v: TResult, options?: OverlayCloseOptions): void;
+				dismiss(options?: OverlayCloseOptions): void;
+			}
+		>,
+		props: T,
+		options?: OverlayOptions
+	) {
+		return new Promise<Dismissible<TResult>>((resolve) => {
+			let didRequestClose = false;
 
-				function closeOnce(
-					returnValue?: Dismissible<TResult>,
-					closeOptions?: OverlayCloseOptions
-				): void {
-					if (didRequestClose) {
-						return;
-					}
-
-					didRequestClose = true;
-					stackRenderer.pop(returnValue, closeOptions);
+			function closeOnce(
+				returnValue?: Dismissible<TResult>,
+				closeOptions?: OverlayCloseOptions
+			): void {
+				if (didRequestClose) {
+					return;
 				}
 
-				stackRenderer.push(
-					PresentedOverlay<TResult, T>,
-					{
-						Presented: component,
-						props,
-						done(value, closeOptions) {
-							closeOnce({ kind: 'done', value } satisfies Dismissible<TResult>, closeOptions);
-						},
-						dismiss(closeOptions) {
-							closeOnce(undefined, closeOptions);
-						},
-						resolve
+				didRequestClose = true;
+				stackRenderer.pop(returnValue, closeOptions);
+			}
+
+			stackRenderer.push(
+				PresentedOverlay<TResult, T>,
+				{
+					Presented: component,
+					props,
+					done(value, closeOptions) {
+						closeOnce({ kind: 'done', value } satisfies Dismissible<TResult>, closeOptions);
 					},
-					{
-						animated: options?.animated,
-						dismissible: options?.dismissible
-					}
-				);
-			});
-		},
+					dismiss(closeOptions) {
+						closeOnce(undefined, closeOptions);
+					},
+					resolve
+				},
+				{
+					animated: options?.animated,
+					dismissible: options?.dismissible
+				}
+			);
+		});
+	}
+
+	setOverlayCtx({
+		present,
 		get stackIndex() {
 			return $stackIndex;
 		}
@@ -170,14 +180,13 @@
 	const { dragging } = useDraggable({
 		disabled: () => !topEntry || !topEntry.dismissible,
 		draggableEl: () => topEntry?.draggableEl,
-		axis: 'y',
 		axisThreshold: SHEET_GESTURE_DECISION_THRESHOLD,
-		filter({ translation, initialTarget }) {
-			if (translation.y <= 0 || !topEntry || !topEntry?.draggableEl) {
-				return false;
-			}
-
-			return isSurfaceScrolledToTop(initialTarget);
+		filter({ translation, direction, initialTarget }) {
+			return (
+				direction === EDGE_DIRECTION[dismissEdge].axis &&
+				towardsEdge(dismissEdge, translation) > 0 &&
+				canDragTowards(dismissEdge, initialTarget)
+			);
 		},
 		onDragStart() {
 			void stackIndex.skip().catch(noop);
@@ -188,7 +197,10 @@
 		onDragEnd({ coords, initialCoords, velocity }) {
 			const offset = dragOffset(coords, initialCoords);
 
-			if (offset >= SHEET_DISMISS_DISTANCE || velocity.y >= SHEET_DISMISS_VELOCITY) {
+			if (
+				offset >= SHEET_DISMISS_DISTANCE ||
+				towardsEdge(dismissEdge, velocity) >= SHEET_DISMISS_VELOCITY
+			) {
 				stackIndex.skip().then(() => {
 					stackRenderer.pop();
 				}, noop);
@@ -201,7 +213,35 @@
 		}
 	});
 
-	function isSurfaceScrolledToTop(initialTarget: EventTarget | null): boolean {
+	// How far the element can still scroll, revealing content, when dragged towards the edge.
+	function scrollRoom(el: HTMLElement, edge: DragEdge): number {
+		const { axis, sign } = EDGE_DIRECTION[edge];
+		const position = axis === 'y' ? el.scrollTop : el.scrollLeft;
+		// Elements that don't scroll are at zero, which is also the start of those that do.
+		if (edge === 'bottom') {
+			return position;
+		}
+
+		const style = getComputedStyle(el);
+		if (!/auto|scroll/.test(axis === 'y' ? style.overflowY : style.overflowX)) {
+			return 0;
+		}
+
+		const range =
+			axis === 'y' ? el.scrollHeight - el.clientHeight : el.scrollWidth - el.clientWidth;
+		// Right-to-left elements scroll from `-range` to zero.
+		const min = axis === 'x' && style.direction === 'rtl' ? -range : 0;
+		return sign === 1 ? position - min : min + range - position;
+	}
+
+	// Dragging sideways in these moves the caret, the text or the thumb of a range.
+	function usesHorizontalDrag(el: HTMLElement): boolean {
+		return (
+			el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el.isContentEditable
+		);
+	}
+
+	function canDragTowards(edge: DragEdge, initialTarget: EventTarget | null): boolean {
 		const surfaceEl = topEntry?.draggableEl ?? null;
 		if (!surfaceEl || !(initialTarget instanceof Node) || !surfaceEl.contains(initialTarget)) {
 			return false;
@@ -210,7 +250,11 @@
 		let currentNode: Node | null = initialTarget;
 		while (currentNode) {
 			if (currentNode instanceof HTMLElement) {
-				if (currentNode.scrollTop > SHEET_SCROLL_TOP_TOLERANCE) {
+				if (scrollRoom(currentNode, edge) > SHEET_SCROLL_TOLERANCE) {
+					return false;
+				}
+
+				if (EDGE_DIRECTION[edge].axis === 'x' && usesHorizontalDrag(currentNode)) {
 					return false;
 				}
 

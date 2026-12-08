@@ -1,4 +1,5 @@
 import { getContext, setContext, type Component } from 'svelte';
+import type { DragEdge } from '../../gestures/index.js';
 import type { StackLifecyclePhaseMap } from './lifecycle.ts';
 import type { StackRendererEntry } from './stack-renderer.ts';
 
@@ -39,6 +40,9 @@ export type StackEntryCtx = {
 	set dismissible(v: boolean);
 	get draggableEl(): HTMLElement | undefined | null;
 	set draggableEl(v: HTMLElement | undefined | null);
+	/** The edge towards which `draggableEl` is dragged to dismiss an overlay. Defaults to `bottom`. */
+	get dismissEdge(): DragEdge;
+	set dismissEdge(v: DragEdge);
 	readonly entryIndex: number;
 	useLifecycleListener<K extends keyof StackLifecyclePhaseMap>(
 		lifecyclePhase: K,

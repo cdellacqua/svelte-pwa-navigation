@@ -1,9 +1,11 @@
 <script lang="ts">
 	import BackgroundSurface from '$lib/presentation/overlay/surfaces/BackgroundSurface.svelte';
-	import { getOverlayCtx } from '../../lib/index.js';
+	import { getOverlayCtx, type DragEdge } from '../../lib/index.js';
 	import DemoDialog from './DemoDialog.svelte';
 	import DemoOverlay from './DemoOverlay.svelte';
 	import DemoFilterSheet from './DemoFilterSheet.svelte';
+	import DemoEdgeSheet from './DemoEdgeSheet.svelte';
+	import EdgePicker from './EdgePicker.svelte';
 	import DemoSheet from './DemoSheet.svelte';
 
 	let {
@@ -14,6 +16,7 @@
 
 	const overlay = getOverlayCtx();
 	let lastResult = $state('No overlay dismissed yet.');
+	let sheetEdge = $state<DragEdge>('right');
 	const stackIndexLabel = $derived(stackIndex.toFixed(2));
 
 	async function openDialog(): Promise<void> {
@@ -139,6 +142,12 @@
 
 		lastResult = result.kind === 'done' ? result.value : result.kind;
 	}
+
+	async function openEdgeSheet(): Promise<void> {
+		const result = await overlay.present(DemoEdgeSheet, { initialEdge: sheetEdge });
+
+		lastResult = result.kind;
+	}
 </script>
 
 <BackgroundSurface>
@@ -173,6 +182,10 @@
 				<button type="button" class="secondary" onclick={() => openFilterSheet('content')}
 					>Open filter sheet (content)</button
 				>
+			</div>
+			<div class="actions">
+				<EdgePicker bind:edge={sheetEdge} />
+				<button type="button" class="secondary" onclick={openEdgeSheet}>Open edge sheet</button>
 			</div>
 		</section>
 

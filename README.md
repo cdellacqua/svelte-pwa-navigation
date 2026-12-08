@@ -25,6 +25,20 @@ Checkout the mixed demo for an example showcasing the capabilities of this libra
 
 ![Mixed demo](./mixed.gif)
 
+## Sheet edges
+
+Sheets come from the bottom. Pass `edge` to attach them to another side of the host, e.g. to show a
+full-height panel in wide windows. It may change while the sheet is open:
+
+```svelte
+<SheetSurface edge={wide ? 'right' : 'bottom'} maxWidth={wide ? '28rem' : undefined}>
+	...
+</SheetSurface>
+```
+
+`size` is about how far the sheet extends from its edge, so on the left and right it's the width:
+`content` fits the children, and `fill` takes all that's available, both up to `maxWidth`.
+
 ## Sheets and the on-screen keyboard
 
 Sheets lay out above the on-screen keyboard. By default they fit their content; pass `size="fill"`

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy, type Component as SvelteComponent } from 'svelte';
+	import type { DragEdge } from '../../gestures/index.js';
 	import { setStackEntryCtx } from './context.ts';
 	import { getSystemBackScope, setSystemBackScope } from '../system-back/context.ts';
 	import type { StackRendererEntry } from './stack-renderer.ts';
@@ -8,6 +9,7 @@
 		props = {},
 		dismissible = $bindable(),
 		draggableEl = $bindable(),
+		dismissEdge = $bindable('bottom'),
 		lifecycleListeners = $bindable(),
 		stackIndex,
 		entryIndex,
@@ -17,6 +19,7 @@
 		props?: Record<string, unknown>;
 		dismissible: boolean;
 		draggableEl?: HTMLElement | null;
+		dismissEdge?: DragEdge;
 		lifecycleListeners: StackRendererEntry['lifecycleListeners'];
 		stackIndex: number;
 		entryIndex: number;
@@ -42,6 +45,12 @@
 		},
 		set draggableEl(v) {
 			draggableEl = v;
+		},
+		get dismissEdge() {
+			return dismissEdge;
+		},
+		set dismissEdge(v) {
+			dismissEdge = v;
 		},
 		get stackIndex() {
 			return stackIndex;
