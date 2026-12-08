@@ -17,6 +17,8 @@
 		type StackPushOptions
 	} from './context.js';
 	import { makeTaskQueue } from '$lib/runtime/task-queue.js';
+	import { getSystemBackScope } from '../system-back/context.js';
+	import { registerSystemBackHandler } from '../system-back/system-back.js';
 	import { noop } from '$lib/runtime/noop.js';
 	import { noexcept } from '$lib/runtime/noexcept.js';
 
@@ -28,12 +30,14 @@
 		entryPoint,
 		entryPointProps,
 		dragging,
+		systemBack = true,
 		...forward
 	}: {
 		keyboardDismissFilter: (e: KeyboardEvent) => boolean;
 		topEntry: StackRendererEntry | null;
 		stackIndex: SpringStore<number>;
 		dragging: boolean;
+		systemBack?: boolean;
 		entries: Array<StackRendererEntry>;
 		children?: Snippet;
 		entryPoint?: Component<T>;
@@ -74,7 +78,7 @@
 		'keydown',
 		() => handleKeydown,
 		undefined,
-		() => entries.length === 0 || (entryPoint !== undefined && entries.length === 1)
+		() => !canPop
 	);
 
 	const taskQueue = makeTaskQueue();
@@ -211,10 +215,17 @@
 			})
 			.catch(noop);
 	};
-	export function pop(returnValue?: unknown, options?: StackPopOptions): void {
+
+	const canPop = $derived(entries.length > (entryPoint !== undefined ? 1 : 0));
+
+	function enqueuePop(
+		shouldPop: () => boolean,
+		returnValue?: unknown,
+		options?: StackPopOptions
+	): void {
 		taskQueue
 			.enqueue(async () => {
-				if (entries.length === 0 || (entryPoint !== undefined && entries.length === 1)) {
+				if (!canPop || !shouldPop()) {
 					return;
 				}
 				await tick();
@@ -241,6 +252,25 @@
 			})
 			.catch(noop);
 	}
+
+	export function pop(returnValue?: unknown, options?: StackPopOptions): void {
+		enqueuePop(() => true, returnValue, options);
+	}
+
+	const backScope = getSystemBackScope();
+	const handlesSystemBack = $derived(systemBack && canPop && backScope.active);
+	$effect(() => {
+		if (!handlesSystemBack || !viewportEl) {
+			return;
+		}
+
+		return registerSystemBackHandler({
+			el: viewportEl,
+			// A non-dismissible entry still consumes the press, instead of exposing what's beneath it.
+			// It's checked once the pop runs, because the entry on top may change while queued.
+			onBack: () => enqueuePop(() => entries.at(-1)?.dismissible ?? false)
+		});
+	});
 
 	let didFocusInitialEntry = false;
 	$effect(() => {
@@ -290,6 +320,7 @@
 						? laggedStackIndex($stackIndex, entryIndex)
 						: $stackIndex}
 				{entryIndex}
+				{isTop}
 				bind:dismissible={entry.dismissible}
 				bind:draggableEl={entry.draggableEl}
 				bind:lifecycleListeners={entry.lifecycleListeners}

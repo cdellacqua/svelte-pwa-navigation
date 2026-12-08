@@ -19,10 +19,13 @@
 	let {
 		entryPoint,
 		entryPointProps,
+		systemBack = true,
 		...forward
 	}: {
 		entryPoint: Component<T>;
 		entryPointProps: T;
+		/** Whether Android's back button/gesture pops the top entry, where `CloseWatcher` is supported. Defaults to `true`. */
+		systemBack?: boolean;
 	} & HTMLAttributes<HTMLDivElement> = $props();
 
 	let entries = $state<Array<StackRendererEntry>>([]);
@@ -94,6 +97,7 @@
 	bind:entries
 	{entryPoint}
 	{entryPointProps}
+	{systemBack}
 	keyboardDismissFilter={(e) =>
 		e.key === 'ArrowLeft' && e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey}
 />

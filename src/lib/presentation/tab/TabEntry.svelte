@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, type Component as SvelteComponent } from 'svelte';
 	import { setTabEntryCtx } from './context.js';
+	import { getSystemBackScope, setSystemBackScope } from '../system-back/context.ts';
 	import type { TabLifecyclePhaseMap } from './lifecycle.js';
 	type TabLifecycleListeners = {
 		[K in keyof TabLifecyclePhaseMap]?: Array<TabLifecyclePhaseMap[K]>;
@@ -25,6 +26,13 @@
 		targetTabIndex: number;
 		lastTabIndex: number;
 	} = $props();
+
+	const parentBackScope = getSystemBackScope();
+	setSystemBackScope({
+		get active() {
+			return entryIndex === targetTabIndex && parentBackScope.active;
+		}
+	});
 
 	setTabEntryCtx({
 		get tabIndex() {

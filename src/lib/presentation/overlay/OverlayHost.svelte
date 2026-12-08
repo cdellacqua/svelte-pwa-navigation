@@ -31,9 +31,12 @@
 
 	let {
 		children,
+		systemBack = true,
 		...forward
 	}: {
 		children?: Snippet<[OverlayRenderState]>;
+		/** Whether Android's back button/gesture dismisses the top overlay, where `CloseWatcher` is supported. Defaults to `true`. */
+		systemBack?: boolean;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	let entries = $state<Array<StackRendererEntry>>([]);
@@ -238,6 +241,7 @@
 		dragging={dragging()}
 		bind:topEntry
 		bind:entries
+		{systemBack}
 		keyboardDismissFilter={(event) =>
 			event.key === 'Escape' && topEntry != null && topEntry.dismissible}
 	/>

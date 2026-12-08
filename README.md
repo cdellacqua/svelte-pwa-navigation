@@ -45,3 +45,19 @@ example, if the host is `100lvh` tall and extends behind the browser's bar:
 ```
 
 While the keyboard is open, the space it takes up is subtracted from this padding.
+
+## Android back button
+
+In browsers supporting
+[`CloseWatcher`](https://developer.mozilla.org/en-US/docs/Web/API/CloseWatcher), Android's back
+button and gesture dismiss the topmost sheet or dialog, or pop the current stack, without adding
+history entries. Once there is nothing left to close, back regains its default behavior.
+
+Entries with `dismissible: false` ignore back presses, so make sure they offer another way out.
+
+If you already handle back yourself (e.g. with `popstate`), opt out with `systemBack={false}`:
+
+```svelte
+<OverlayHost systemBack={false}>...</OverlayHost>
+<StackRouter systemBack={false} {entryPoint} {entryPointProps} />
+```

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onDestroy, type Component as SvelteComponent } from 'svelte';
 	import { setStackEntryCtx } from './context.ts';
+	import { getSystemBackScope, setSystemBackScope } from '../system-back/context.ts';
 	import type { StackRendererEntry } from './stack-renderer.ts';
 	let {
 		Component,
@@ -9,7 +10,8 @@
 		draggableEl = $bindable(),
 		lifecycleListeners = $bindable(),
 		stackIndex,
-		entryIndex
+		entryIndex,
+		isTop
 	}: {
 		Component: SvelteComponent<Record<string, unknown>>;
 		props?: Record<string, unknown>;
@@ -18,7 +20,15 @@
 		lifecycleListeners: StackRendererEntry['lifecycleListeners'];
 		stackIndex: number;
 		entryIndex: number;
+		isTop: boolean;
 	} = $props();
+
+	const parentBackScope = getSystemBackScope();
+	setSystemBackScope({
+		get active() {
+			return isTop && parentBackScope.active;
+		}
+	});
 
 	setStackEntryCtx({
 		get dismissible() {
