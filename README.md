@@ -39,7 +39,7 @@ full-height panel in wide windows. It may change while the sheet is open:
 `size` is about how far the sheet extends from its edge, so on the left and right it's the width:
 `content` fits the children, and `fill` takes all that's available, both up to `maxWidth`.
 
-## Sheets and the on-screen keyboard
+## Sheets, dialogs and the on-screen keyboard
 
 Sheets lay out above the on-screen keyboard. By default they fit their content; pass `size="fill"`
 to keep the height independent of it, e.g. for a sheet with a search input and a filtered list:
@@ -59,6 +59,9 @@ example, if the host is `100lvh` tall and extends behind the browser's bar:
 ```
 
 While the keyboard is open, the space it takes up is subtracted from this padding.
+
+Dialogs are centered in the space above the keyboard, and are at most as tall as it: a dialog that
+may not fit should scroll its content, e.g. with `max-height: 100%; overflow-y: auto`.
 
 ## Android back button
 

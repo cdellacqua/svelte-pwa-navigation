@@ -84,12 +84,16 @@
 		will-change: opacity;
 	}
 
+	/* The keyboard inset already clears the bottom safe area. */
 	.dialog-surface__frame {
 		position: absolute;
 		inset: 0;
 		padding: calc(var(--dialog-surface-inset) + env(safe-area-inset-top, 0px))
 			calc(var(--dialog-surface-inset) + env(safe-area-inset-right, 0px))
-			calc(var(--dialog-surface-inset) + env(safe-area-inset-bottom, 0px))
+			calc(
+				var(--dialog-surface-inset) +
+					max(env(safe-area-inset-bottom, 0px), var(--overlay-keyboard-inset, 0px))
+			)
 			calc(var(--dialog-surface-inset) + env(safe-area-inset-left, 0px));
 		display: grid;
 		place-items: center;
