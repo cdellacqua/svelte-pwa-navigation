@@ -12,7 +12,7 @@
 	import { clamp } from '$lib/math/clamp.js';
 	import { noop } from '$lib/runtime/noop.js';
 	import { makeSpringStore } from '@universal-stores/spring';
-	import type { Component, Snippet } from 'svelte';
+	import { tick, untrack, type Component, type Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import StackRenderer from '../stack-base/StackRenderer.svelte';
 	import type { StackRendererEntry } from '../stack-base/stack-renderer.ts';
@@ -88,7 +88,22 @@
 			// Adding scrollY keeps the result stable when revealing the input scrolls the document.
 			const hostBottom = host.getBoundingClientRect().bottom + window.scrollY;
 			// The host may end above the layout viewport's bottom edge, or below it (e.g. `100lvh`).
-			keyboardInset = Math.max(0, hostBottom - visibleHeight);
+			const nextInset = Math.max(0, hostBottom - visibleHeight);
+			const grew = nextInset > untrack(() => keyboardInset);
+			keyboardInset = nextInset;
+			if (grew) {
+				void tick().then(revealFocused);
+			}
+		};
+
+		// The browser reveals a focused field before the keyboard is up, against the sheet's old
+		// size: once the sheet has shrunk, the field may be below its new bottom edge.
+		const revealFocused = () => {
+			const focused = document.activeElement;
+			if (focused instanceof HTMLElement && focused !== host && host.contains(focused)) {
+				// Centering also keeps it clear of sticky headers and footers.
+				focused.scrollIntoView({ block: 'center', inline: 'nearest' });
+			}
 		};
 
 		update();
