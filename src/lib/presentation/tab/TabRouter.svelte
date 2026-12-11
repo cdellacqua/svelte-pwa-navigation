@@ -1,7 +1,4 @@
-<script
-	lang="ts"
-	generics="Tabs extends readonly [TabDefinition<string, Record<string, unknown>>, ...TabDefinition<string, Record<string, unknown>>[]]"
->
+<script lang="ts" generics="Tabs extends readonly [AnyTabDefinition, ...AnyTabDefinition[]]">
 	import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
 	import { focusElement, trapFocusIn } from '$lib/presentation/stack-base/stack-renderer.js';
 	import { setTabCtx } from './context.js';
@@ -12,7 +9,7 @@
 	import type { TabLifecyclePhaseMap } from './lifecycle.js';
 	import { noexcept } from '$lib/runtime/noexcept.js';
 	import { SvelteMap } from 'svelte/reactivity';
-	import { type TabDefinition } from './definition.ts';
+	import type { AnyTabDefinition, MatchingTabs } from './definition.ts';
 
 	type TabName = Tabs[number]['name'];
 	type TabRouterRenderState = {
@@ -26,7 +23,7 @@
 		children,
 		...forward
 	}: {
-		tabs: Tabs;
+		tabs: Tabs & MatchingTabs<Tabs>;
 		initialTabName?: TabName;
 		children?: Snippet<[TabRouterRenderState]>;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
