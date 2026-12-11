@@ -17,24 +17,34 @@
 			};
 		}
 	};
+
+	/** It fades in place: the default when the user prefers reduced motion. */
+	export const overlayFade: OverlaySurfaceEffect = {
+		style: (offset) => ({ opacity: 1 - clamp(offset, 0, 1) })
+	};
 </script>
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
+	import { reducedMotion } from '$lib/presentation/reduced-motion.svelte.js';
 
 	let {
-		effect = overlayRise,
+		effect,
 		children,
 		...forward
 	}: {
-		/** Replaces the default rise and fade. */
+		/**
+		 * Replaces the default rise and fade. Defaults to `overlayRise`, or to `overlayFade` when the
+		 * user prefers reduced motion.
+		 */
 		effect?: OverlaySurfaceEffect;
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
-	const style = $derived(effect.style(ctx.offset));
+	const activeEffect = $derived(effect ?? (reducedMotion.current ? overlayFade : overlayRise));
+	const style = $derived(activeEffect.style(ctx.offset));
 </script>
 
 <div

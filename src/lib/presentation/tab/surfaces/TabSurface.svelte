@@ -13,25 +13,35 @@
 			opacity: 1 - Math.min(Math.abs(offset), 1)
 		})
 	};
+
+	/** It cross-fades in place: the default when the user prefers reduced motion. */
+	export const tabFade: TabSurfaceEffect = {
+		style: (offset) => ({ opacity: 1 - Math.min(Math.abs(offset), 1) })
+	};
 </script>
 
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getTabEntryCtx } from '../context.js';
+	import { reducedMotion } from '$lib/presentation/reduced-motion.svelte.js';
 
 	let {
-		effect = tabSlide,
+		effect,
 		children,
 		...forward
 	}: {
-		/** Replaces the default slide, e.g. with a short shift and a fade. */
+		/**
+		 * Replaces the default slide, e.g. with a short shift and a fade. Defaults to `tabSlide`, or to
+		 * `tabFade` when the user prefers reduced motion.
+		 */
 		effect?: TabSurfaceEffect;
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	const ctx = getTabEntryCtx();
-	const style = $derived(effect.style(ctx.offset));
+	const activeEffect = $derived(effect ?? (reducedMotion.current ? tabFade : tabSlide));
+	const style = $derived(activeEffect.style(ctx.offset));
 </script>
 
 <div

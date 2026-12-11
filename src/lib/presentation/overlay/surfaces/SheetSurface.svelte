@@ -56,6 +56,17 @@
 		}
 	};
 
+	/**
+	 * It fades in place over a backdrop that fades in: the default when the user prefers reduced
+	 * motion. A drag towards its edge fades it out over the same distance as `sheetSlide`.
+	 */
+	export const sheetFade: SheetSurfaceEffect = {
+		style(offset) {
+			const progress = 1 - clamp(offset, 0, 1);
+			return { panel: { opacity: progress }, backdrop: { opacity: progress } };
+		}
+	};
+
 	const DEFAULT_RADIUS: Record<DragEdge, string> = {
 		bottom: '1rem 1rem 0 0',
 		top: '0 0 1rem 1rem',
@@ -70,6 +81,7 @@
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
 	import { getOverlayCtx, getOverlayEntryCtx } from '$lib/presentation/overlay/context.js';
 	import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
+	import { reducedMotion } from '$lib/presentation/reduced-motion.svelte.js';
 
 	let {
 		children,
@@ -79,7 +91,7 @@
 		radius,
 		size = 'content',
 		// Not `effect`, which would make `$effect` read as a store.
-		effect: sheetEffect = sheetSlide,
+		effect: sheetEffect,
 		...forward
 	}: {
 		children?: Snippet;
@@ -103,11 +115,15 @@
 		 * regardless of them.
 		 */
 		size?: 'content' | 'fill';
-		/** Replaces the default slide. */
+		/**
+		 * Replaces the default slide. Defaults to `sheetSlide`, or to `sheetFade` when the user prefers
+		 * reduced motion.
+		 */
 		effect?: SheetSurfaceEffect;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
 	const overlayCtx = getOverlayCtx();
+	const activeEffect = $derived(sheetEffect ?? (reducedMotion.current ? sheetFade : sheetSlide));
 	let surfaceEl = $state<HTMLElement | null>(null);
 
 	const structuralStyle = $derived(
@@ -123,7 +139,7 @@
 		};
 	});
 	$effect(() => {
-		const dragOffset = sheetEffect.dragOffset;
+		const dragOffset = activeEffect.dragOffset;
 		const currentEdge = edge;
 		ctx.dragOffset = dragOffset
 			? (drag) => dragOffset({ ...drag, keyboardInset: overlayCtx.keyboardInset }, currentEdge)
@@ -140,7 +156,7 @@
 			ctx.dismissEdge = 'bottom';
 		};
 	});
-	const style = $derived(sheetEffect.style(ctx.offset, edge));
+	const style = $derived(activeEffect.style(ctx.offset, edge));
 
 	const overlayEntryCtx = getOverlayEntryCtx();
 	const dismiss = () => overlayEntryCtx.dismiss();

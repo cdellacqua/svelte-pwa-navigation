@@ -104,6 +104,45 @@ finger.
 `stackSlide` moves screens by their width, up to 480px, so they don't cross a whole wide screen.
 `tabSlide` shifts tabs by up to 96px and cross-fades them.
 
+### Reduced motion
+
+When the user asks the system for less motion (`prefers-reduced-motion: reduce`), surfaces without
+an `effect` fade in place instead: `tabFade`, `stackFade`, `overlayFade`, `dialogFade`, `sheetFade`
+and `backgroundDim`, which dims without shrinking. They follow the setting as it changes. Screens
+and sheets can still be dragged away: they fade out over the distance they would have slid.
+
+For a setting of the app, set `reducedMotion.override` to `true` or `false`, which wins over the
+system's, or back to `null` to follow it again. `reducedMotion.system` is still the system's:
+
+```svelte
+<script lang="ts">
+	import { reducedMotion } from 'svelte-pwa-navigation';
+</script>
+
+<label>
+	<input
+		type="checkbox"
+		checked={reducedMotion.current}
+		onchange={(e) => (reducedMotion.override = e.currentTarget.checked)}
+	/>
+	Reduce motion
+</label>
+```
+
+The override isn't saved: to keep it between visits, store it and set it again on start.
+
+An `effect` you pass is used whatever the setting. To keep your own effect but tone it down, read
+`reducedMotion.current`, which is reactive:
+
+```svelte
+<script lang="ts">
+	import { StackSurface, reducedMotion, stackFade } from 'svelte-pwa-navigation';
+	import { cornerPivot } from './effects.js';
+</script>
+
+<StackSurface effect={reducedMotion.current ? stackFade : cornerPivot}>...</StackSurface>
+```
+
 ## Sheets, dialogs and the on-screen keyboard
 
 Sheets lay out above the on-screen keyboard. By default they fit their content; pass `size="fill"`

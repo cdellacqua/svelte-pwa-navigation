@@ -23,6 +23,14 @@
 			};
 		}
 	};
+
+	/** It fades in place over a backdrop that fades in: the default when the user prefers reduced motion. */
+	export const dialogFade: DialogSurfaceEffect = {
+		style(offset) {
+			const progress = 1 - clamp(offset, 0, 1);
+			return { panel: { opacity: progress }, backdrop: { opacity: progress } };
+		}
+	};
 </script>
 
 <script lang="ts">
@@ -31,18 +39,22 @@
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
 	import { getOverlayEntryCtx } from '$lib/presentation/overlay/context.js';
 	import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
+	import { reducedMotion } from '$lib/presentation/reduced-motion.svelte.js';
 
 	let {
 		children,
 		inset = '2rem',
 		maxWidth = '34rem',
-		effect = dialogRise,
+		effect,
 		...forward
 	}: {
 		children?: Snippet;
 		inset?: string;
 		maxWidth?: string;
-		/** Replaces the default rise and fade. */
+		/**
+		 * Replaces the default rise and fade. Defaults to `dialogRise`, or to `dialogFade` when the user
+		 * prefers reduced motion.
+		 */
 		effect?: DialogSurfaceEffect;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
@@ -50,7 +62,8 @@
 	const structuralStyle = $derived(
 		`--dialog-surface-inset: ${inset}; --dialog-surface-max-width: ${maxWidth};`
 	);
-	const style = $derived(effect.style(ctx.offset));
+	const activeEffect = $derived(effect ?? (reducedMotion.current ? dialogFade : dialogRise));
+	const style = $derived(activeEffect.style(ctx.offset));
 
 	const overlayEntryCtx = getOverlayEntryCtx();
 	const dismiss = () => overlayEntryCtx.dismiss();

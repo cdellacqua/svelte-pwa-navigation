@@ -3,6 +3,7 @@
 	import StackSurface from '$lib/presentation/stack/surfaces/StackSurface.svelte';
 	import StackDemoFrame from './StackDemoFrame.svelte';
 	import StackDetailScreen from './StackDetailScreen.svelte';
+	import { reducedMotion } from '$lib/presentation/reduced-motion.svelte.js';
 	// import StackReviewScreen from './StackReviewScreen.svelte';
 
 	const ctx = getStackCtx();
@@ -66,10 +67,31 @@
 				>Open batched review flow</button
 			>
 		</div>
+		<label class="motion">
+			Motion
+			<select
+				value={String(reducedMotion.override)}
+				onchange={(e) => {
+					const { value } = e.currentTarget;
+					reducedMotion.override = value === 'null' ? null : value === 'true';
+				}}
+			>
+				<option value="null">Follow the system</option>
+				<option value="true">Reduced</option>
+				<option value="false">Full</option>
+			</select>
+		</label>
 	</StackDemoFrame>
 </StackSurface>
 
 <style>
+	.motion {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		margin-top: 1rem;
+	}
+
 	.actions {
 		display: flex;
 		gap: 0.75rem;
