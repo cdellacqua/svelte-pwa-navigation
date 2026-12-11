@@ -5,6 +5,20 @@
 	const SHEET_DISMISS_VELOCITY = 900;
 	// Smaller differences come from browser toolbars rather than an on-screen keyboard.
 	const KEYBOARD_MIN_HEIGHT = 120;
+	// Longer than the keyboard takes to open or close, after which the browser has reported its size.
+	const KEYBOARD_SETTLE_DELAY = 1000;
+	const NON_TEXT_INPUTS = new Set([
+		'button',
+		'checkbox',
+		'color',
+		'file',
+		'hidden',
+		'image',
+		'radio',
+		'range',
+		'reset',
+		'submit'
+	]);
 </script>
 
 <script lang="ts">
@@ -54,11 +68,28 @@
 	}>(null!);
 
 	let hostEl = $state<HTMLElement | null>(null);
+	// Where the keyboard ends, as measured: the sheets get there with a spring, as the keyboard
+	// comes up all at once, or in steps as the browser's bars change too.
 	let keyboardInset = $state(0);
+	const shownInset = makeSpringStore(0, {
+		stiffness: 512,
+		damping: 48,
+		precision: 0.5
+	});
+
+	$effect(() => {
+		shownInset.target$.set(keyboardInset);
+		if (entries.length === 0) {
+			void shownInset.skip().catch(noop);
+		}
+	});
 
 	const stackIndexTarget = stackIndex.target$;
 	// The top entry is being dismissed or dragged.
 	const topEntryLeaving = $derived($stackIndexTarget < entries.length - 1);
+
+	// Where the keyboard ended the last time it was up, for a viewport as wide.
+	let lastKeyboard: { width: number; inset: number } | null = null;
 
 	// Only `resize` is observed: following the visual viewport's scroll or offset
 	// would make sheets chase the browser's own panning.
@@ -76,40 +107,125 @@
 			return;
 		}
 
-		const update = () => {
+		// Where the keyboard ends, or 0 if there's none.
+		const measure = (): number => {
 			// Multiplying by the scale cancels out pinch zoom.
 			const visibleHeight = viewport.height * viewport.scale;
 			const covered = document.documentElement.clientHeight - visibleHeight;
 			if (covered <= KEYBOARD_MIN_HEIGHT) {
-				keyboardInset = 0;
-				return;
+				return 0;
 			}
-
 			// Adding scrollY keeps the result stable when revealing the input scrolls the document.
 			const hostBottom = host.getBoundingClientRect().bottom + window.scrollY;
 			// The host may end above the layout viewport's bottom edge, or below it (e.g. `100lvh`).
-			const nextInset = Math.max(0, hostBottom - visibleHeight);
+			return Math.max(0, hostBottom - visibleHeight);
+		};
+
+		const apply = (nextInset: number) => {
+			if (nextInset > 0) {
+				lastKeyboard = { width: window.innerWidth, inset: nextInset };
+			}
 			const grew = nextInset > untrack(() => keyboardInset);
 			keyboardInset = nextInset;
 			if (grew) {
-				void tick().then(revealFocused);
+				void tick()
+					.then(() => Promise.all([stackIndex.idle(), shownInset.idle()]))
+					.then(revealFocused, noop);
 			}
 		};
 
 		// The browser reveals a focused field before the keyboard is up, against the sheet's old
 		// size: once the sheet has shrunk, the field may be below its new bottom edge.
+		// Not before the sheet is in place: a field focused as it opens is still on its way in, and
+		// the browser would pan the whole page to center it, leaving the sheet too high once it stops.
 		const revealFocused = () => {
 			const focused = document.activeElement;
 			if (focused instanceof HTMLElement && focused !== host && host.contains(focused)) {
-				// Centering also keeps it clear of sticky headers and footers.
-				focused.scrollIntoView({ block: 'center', inline: 'nearest' });
+				// Centering also keeps it clear of sticky headers and footers. Smoothly: the browser
+				// may have panned the page already, and would jump back.
+				focused.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
 			}
 		};
 
-		update();
-		viewport.addEventListener('resize', update);
-		return () => viewport.removeEventListener('resize', update);
+		// iOS reports the keyboard's size only once it has finished moving: the sheets would follow
+		// it late. They move as soon as a field gets or loses the focus instead, to where the keyboard
+		// ended the last time, and until it has surely finished, sizes that say otherwise are stale.
+		let expected: 'open' | 'closed' | null = null;
+		let settling: ReturnType<typeof setTimeout> | undefined;
+		const expect = (keyboard: 'open' | 'closed', inset: number) => {
+			expected = keyboard;
+			apply(inset);
+			clearTimeout(settling);
+			// Also in case it doesn't move after all, e.g. with a hardware keyboard.
+			settling = setTimeout(() => {
+				expected = null;
+				apply(measure());
+			}, KEYBOARD_SETTLE_DELAY);
+		};
+
+		const onresize = () => {
+			const inset = measure();
+			if ((expected === 'open' && inset === 0) || (expected === 'closed' && inset > 0)) {
+				return;
+			}
+			apply(inset);
+		};
+
+		const expectOpen = () => {
+			const last = lastKeyboard;
+			// Rotating changes the keyboard.
+			if (last?.width === window.innerWidth) {
+				expect('open', last.inset);
+			}
+		};
+
+		const onfocusin = (event: FocusEvent) => {
+			if (
+				isTextField(event.target) &&
+				(untrack(() => keyboardInset) === 0 || expected === 'closed')
+			) {
+				expectOpen();
+			}
+		};
+
+		const onfocusout = (event: FocusEvent) => {
+			if (
+				!isTextField(event.relatedTarget) &&
+				(untrack(() => keyboardInset) > 0 || expected === 'open')
+			) {
+				expect('closed', 0);
+			}
+		};
+
+		// A field that takes the focus as its sheet opens gets it before this runs.
+		const inset = measure();
+		const focused = document.activeElement;
+		if (inset === 0 && isTextField(focused) && host.contains(focused)) {
+			expectOpen();
+		} else {
+			apply(inset);
+		}
+		viewport.addEventListener('resize', onresize);
+		host.addEventListener('focusin', onfocusin);
+		host.addEventListener('focusout', onfocusout);
+		return () => {
+			clearTimeout(settling);
+			viewport.removeEventListener('resize', onresize);
+			host.removeEventListener('focusin', onfocusin);
+			host.removeEventListener('focusout', onfocusout);
+		};
 	});
+
+	/** Whether focusing `target` shows the on-screen keyboard. */
+	function isTextField(target: EventTarget | null): boolean {
+		if (target instanceof HTMLTextAreaElement) {
+			return true;
+		}
+		if (target instanceof HTMLInputElement) {
+			return !NON_TEXT_INPUTS.has(target.type);
+		}
+		return target instanceof HTMLElement && target.isContentEditable;
+	}
 
 	const dismissEdge = $derived(topEntry?.dismissEdge ?? 'bottom');
 
@@ -139,7 +255,7 @@
 	function dragTarget(drag: Drag): number {
 		const length =
 			(EDGE_DIRECTION[dismissEdge].axis === 'y' ? drag.size.height : drag.size.width) +
-			(dismissEdge === 'bottom' ? keyboardInset : 0);
+			(dismissEdge === 'bottom' ? $shownInset : 0);
 		const offset = topEntry?.dragOffset?.(drag) ?? drag.distance / Math.max(length, 1);
 		return entries.length - 1 - clamp(Number.isFinite(offset) ? offset : 0, 0, 1);
 	}
@@ -201,7 +317,7 @@
 			return $stackIndex;
 		},
 		get keyboardInset() {
-			return keyboardInset;
+			return $shownInset;
 		}
 	});
 
@@ -306,7 +422,7 @@
 	bind:this={hostEl}
 	{...forward}
 	class:overlay-host={true}
-	style:--overlay-keyboard-inset={`${keyboardInset}px`}
+	style:--overlay-keyboard-inset={`${$shownInset}px`}
 >
 	<StackRenderer
 		bind:this={stackRenderer}
