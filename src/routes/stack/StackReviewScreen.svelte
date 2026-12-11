@@ -34,7 +34,8 @@
 	// }
 </script>
 
-<StackSurface>
+<!-- Back only from the edge, as for content that drags sideways without scrolling. -->
+<StackSurface swipeBackZone={20}>
 	<StackDemoFrame
 		eyebrow="Deep Screen"
 		{title}

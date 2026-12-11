@@ -69,7 +69,8 @@ export type UseDraggableParams = {
 	stopPropagation?: DragModifierPredicate;
 	axis?: DraggableAxis;
 	axisThreshold?: number;
-	edgeHotZone?: DragEdgeHotZone;
+	/** Where a drag can start. A function is called as each touch starts. Defaults to anywhere. */
+	edgeHotZone?: DragEdgeHotZone | (() => DragEdgeHotZone | undefined);
 	draggableEl(): HTMLElement | Window | Document | null | undefined;
 };
 
@@ -303,7 +304,8 @@ export function useDraggable({
 		}
 
 		const coords = coordsFromTouch(touch);
-		if (!isWithinEdgeHotZone(coords, draggableEl(), edgeHotZone)) {
+		const hotZone = typeof edgeHotZone === 'function' ? edgeHotZone() : edgeHotZone;
+		if (!isWithinEdgeHotZone(coords, draggableEl(), hotZone)) {
 			return;
 		}
 

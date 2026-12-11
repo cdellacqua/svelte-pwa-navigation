@@ -1,6 +1,7 @@
 <script module lang="ts">
 	const STACK_GESTURE_DECISION_THRESHOLD = 10;
-	const STACK_EDGE_HOT_ZONE = 20;
+	// Along the edge a swipe goes back even over content that drags sideways.
+	const STACK_EDGE_STRIP = 20;
 	const STACK_DISMISS_DISTANCE = 120;
 	const STACK_DISMISS_VELOCITY = 900;
 </script>
@@ -15,6 +16,7 @@
 	import type { Component } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { Drag, StackCtx } from '../stack-base/context.js';
+	import { canDragTowards } from '../drag-room.ts';
 
 	let {
 		entryPoint,
@@ -72,9 +74,17 @@
 		draggableEl: () => topEntry?.draggableEl,
 		axis: 'x',
 		axisThreshold: STACK_GESTURE_DECISION_THRESHOLD,
-		edgeHotZone: { edge: 'left', size: STACK_EDGE_HOT_ZONE },
-		filter({ translation }) {
-			return translation.x > 0;
+		edgeHotZone: () => ({ edge: 'left', size: topEntry?.swipeBackZone ?? Infinity }),
+		filter({ translation, initialCoords, initialTarget }) {
+			if (translation.x <= 0) {
+				return false;
+			}
+			// The strip along the edge is the swipe's alone, past it the content comes first.
+			const el = topEntry?.draggableEl ?? null;
+			const left = el?.getBoundingClientRect().left ?? 0;
+			return (
+				initialCoords.x <= left + STACK_EDGE_STRIP || canDragTowards(el, 'right', initialTarget)
+			);
 		},
 		onDragStart() {
 			grab = null;

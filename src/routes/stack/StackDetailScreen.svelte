@@ -47,7 +47,16 @@
 			<button type="button" onclick={openReview}>Push deeper screen</button>
 			<button type="button" class="secondary" onclick={finishThisScreen}>Pop with result</button>
 		</div>
-		<p class="hint">Swipe from the left edge to go back, or use the pop action above.</p>
+		<div class="strip" aria-label="Sizes">
+			{#each ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL', '4XL', '5XL', '6XL'] as size (size)}
+				<span class="chip">{size}</span>
+			{/each}
+		</div>
+		<input class="note" aria-label="Note" placeholder="A note for the order" />
+		<p class="hint">
+			Swipe from anywhere to go back, or use the pop action above. The sizes and the note keep their
+			own sideways drags.
+		</p>
 	</StackDemoFrame>
 </StackSurface>
 
@@ -77,6 +86,26 @@
 
 	button.secondary {
 		background: #8f4d3f;
+	}
+
+	.strip {
+		display: flex;
+		gap: 0.5rem;
+		overflow-x: auto;
+	}
+
+	.chip {
+		flex: none;
+		padding: 0.6rem 1.4rem;
+		border-radius: 999px;
+		background: rgb(237 243 252 / 0.95);
+	}
+
+	.note {
+		font: inherit;
+		padding: 0.75rem 1rem;
+		border: 1px solid #b7c5d8;
+		border-radius: 0.75rem;
 	}
 
 	.result-card {

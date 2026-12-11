@@ -11,6 +11,7 @@ export type StackRendererEntry<T extends Record<string, unknown> = Record<string
 	dismissible: boolean;
 	draggableEl: HTMLElement | null;
 	dragOffset: DragOffset | null;
+	swipeBackZone: number | null;
 	dismissEdge: DragEdge;
 	lifecycleListeners: { [K in keyof StackLifecyclePhaseMap]?: Array<StackLifecyclePhaseMap[K]> };
 	previouslyFocusedElement: HTMLElement | null;

@@ -10,6 +10,7 @@
 		dismissible = $bindable(),
 		draggableEl = $bindable(),
 		dragOffset = $bindable(null),
+		swipeBackZone = $bindable(null),
 		dismissEdge = $bindable('bottom'),
 		lifecycleListeners = $bindable(),
 		stackIndex,
@@ -21,6 +22,7 @@
 		dismissible: boolean;
 		draggableEl?: HTMLElement | null;
 		dragOffset?: DragOffset | null;
+		swipeBackZone?: number | null;
 		dismissEdge?: DragEdge;
 		lifecycleListeners: StackRendererEntry['lifecycleListeners'];
 		stackIndex: number;
@@ -53,6 +55,12 @@
 		},
 		set dragOffset(v) {
 			dragOffset = v;
+		},
+		get swipeBackZone() {
+			return swipeBackZone;
+		},
+		set swipeBackZone(v) {
+			swipeBackZone = v;
 		},
 		get dismissEdge() {
 			return dismissEdge;

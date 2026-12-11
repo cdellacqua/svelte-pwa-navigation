@@ -78,6 +78,13 @@ export type StackEntryCtx = {
 	 */
 	get dragOffset(): DragOffset | null;
 	set dragOffset(v: DragOffset | null);
+	/**
+	 * How far from its left edge, in pixels, a swipe back can start on `draggableEl`. When it's `null`,
+	 * anywhere. Past a narrow strip along the edge, content that scrolls left or takes sideways drags
+	 * keeps them.
+	 */
+	get swipeBackZone(): number | null;
+	set swipeBackZone(v: number | null);
 	/** The edge towards which `draggableEl` is dragged to dismiss an overlay. Defaults to `bottom`. */
 	get dismissEdge(): DragEdge;
 	set dismissEdge(v: DragEdge);

@@ -57,6 +57,7 @@
 		hasBackdrop = false,
 		// Not `effect`, which would make `$effect` read as a store.
 		effect: stackEffect,
+		swipeBackZone,
 		children,
 		...forward
 	}: {
@@ -66,6 +67,13 @@
 		 * reduced motion.
 		 */
 		effect?: StackSurfaceEffect;
+		/**
+		 * How far from the left edge, in pixels, a swipe back can start. Defaults to anywhere, as in iOS.
+		 * Past a narrow strip along the edge, content that scrolls left or takes sideways drags, like
+		 * text fields, keeps them. Narrow it for content that drags sideways without scrolling, e.g. a
+		 * carousel moved by pointer events.
+		 */
+		swipeBackZone?: number;
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
@@ -78,6 +86,13 @@
 
 		return () => {
 			ctx.dragOffset = null;
+		};
+	});
+	$effect(() => {
+		ctx.swipeBackZone = swipeBackZone ?? null;
+
+		return () => {
+			ctx.swipeBackZone = null;
 		};
 	});
 </script>

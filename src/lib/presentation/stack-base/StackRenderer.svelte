@@ -94,6 +94,7 @@
 			dismissible: options?.dismissible ?? true,
 			draggableEl: null,
 			dragOffset: null,
+			swipeBackZone: null,
 			dismissEdge: 'bottom',
 			component: component as StackRendererEntry['component'],
 			props,
@@ -326,6 +327,7 @@
 				bind:dismissible={entry.dismissible}
 				bind:draggableEl={entry.draggableEl}
 				bind:dragOffset={entry.dragOffset}
+				bind:swipeBackZone={entry.swipeBackZone}
 				bind:dismissEdge={entry.dismissEdge}
 				bind:lifecycleListeners={entry.lifecycleListeners}
 			/>

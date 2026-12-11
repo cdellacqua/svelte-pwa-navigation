@@ -39,6 +39,17 @@ full-height panel in wide windows. It may change while the sheet is open:
 `size` is about how far the sheet extends from its edge, so on the left and right it's the width:
 `content` fits the children, and `fill` takes all that's available, both up to `maxWidth`.
 
+## Swiping back
+
+As in iOS, a swipe back can start anywhere on a stack screen. Content that scrolls left or takes
+sideways drags, such as text fields, keeps the drag, except in a narrow strip along the left edge.
+Content that drags sideways without scrolling, such as a carousel moved by pointer events, can't be
+detected: narrow the zone with `swipeBackZone`, in pixels from the left edge:
+
+```svelte
+<StackSurface swipeBackZone={20}>...</StackSurface>
+```
+
 ## Transitions
 
 Every surface animates with an `effect`: an object whose `style` method turns its entry's offset
