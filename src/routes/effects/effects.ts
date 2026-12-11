@@ -46,6 +46,23 @@ export const cornerPivot: StackSurfaceEffect = {
 			},
 			backdrop: { opacity: progress }
 		};
+	},
+	// Keeps the grabbed point under the finger. The point is `fx` to the right of the corner and `h`
+	// above it: turning the screen by `θ` moves it right by `h·sinθ + fx·cosθ − fx`. With
+	// `h = R·cosφ` and `fx = R·sinφ`, that's `R·sin(θ + φ) − fx`, so a finger `distance` to the right
+	// takes `θ = asin((distance + fx) / R) − φ`. The point is farthest right at `θ = 90° − φ`: past
+	// that, the screen stays put.
+	dragOffset({ distance, grab, size }) {
+		const fx = grab.x;
+		const h = size.height - grab.y;
+		const radius = Math.hypot(fx, h);
+		if (radius === 0) {
+			return 0;
+		}
+
+		const phi = Math.atan2(fx, h);
+		const theta = Math.asin(Math.min((distance + fx) / radius, 1)) - phi;
+		return theta / (Math.PI / 2);
 	}
 };
 

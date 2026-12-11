@@ -6,7 +6,7 @@
 </script>
 
 <script lang="ts" generics="T extends Record<string, unknown>">
-	import { useDraggable } from '$lib/gestures/draggable.svelte.js';
+	import { useDraggable, type Vec2D } from '$lib/gestures/draggable.svelte.js';
 	import { clamp } from '$lib/math/clamp.js';
 	import { noop } from '$lib/runtime/noop.js';
 	import { makeSpringStore } from '@universal-stores/spring';
@@ -14,7 +14,7 @@
 	import type { StackRendererEntry } from '../stack-base/stack-renderer.ts';
 	import type { Component } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import type { StackCtx } from '../stack-base/context.js';
+	import type { Drag, StackCtx } from '../stack-base/context.js';
 
 	let {
 		entryPoint,
@@ -37,22 +37,30 @@
 	});
 	let stackRenderer = $state<{ pop: StackCtx['pop'] } | null>(null);
 
-	// How far a swipe moves the top entry to pop it: see `StackSurfaceEffect.travel`.
-	function topEntryTravel(): number {
-		const width = topEntry?.draggableEl?.offsetWidth ?? 0;
-		return Math.max(topEntry?.dragTravel?.(width) ?? width, 1);
-	}
+	// Where the pointer landed on the top entry, measured once the swipe is under way.
+	let grab: Vec2D | null = null;
 
-	function dragOffset(coords: { x: number }, initialCoords: { x: number }): number {
+	function dragDistance(coords: Vec2D, initialCoords: Vec2D): number {
 		return Math.max(0, coords.x - initialCoords.x - STACK_GESTURE_DECISION_THRESHOLD);
 	}
 
-	function dragTarget(offset: number): number {
-		return clamp(
-			entries.length - 1 - offset / topEntryTravel(),
-			entries.length - 2,
-			entries.length - 1
-		);
+	function measureDrag(coords: Vec2D, initialCoords: Vec2D): Drag {
+		const el = topEntry?.draggableEl;
+		if (!grab) {
+			const rect = el?.getBoundingClientRect();
+			grab = { x: initialCoords.x - (rect?.left ?? 0), y: initialCoords.y - (rect?.top ?? 0) };
+		}
+		return {
+			distance: dragDistance(coords, initialCoords),
+			grab,
+			size: { width: el?.offsetWidth ?? 0, height: el?.offsetHeight ?? 0 }
+		};
+	}
+
+	// See `StackSurfaceEffect.dragOffset`.
+	function dragTarget(drag: Drag): number {
+		const offset = topEntry?.dragOffset?.(drag) ?? drag.distance / Math.max(drag.size.width, 1);
+		return entries.length - 1 - clamp(Number.isFinite(offset) ? offset : 0, 0, 1);
 	}
 
 	function animateSnapBack(): void {
@@ -69,13 +77,14 @@
 			return translation.x > 0;
 		},
 		onDragStart() {
+			grab = null;
 			void stackIndex.skip().catch(noop);
 		},
 		onDragMove({ coords, initialCoords }) {
-			stackIndex.target$.set(dragTarget(dragOffset(coords, initialCoords)));
+			stackIndex.target$.set(dragTarget(measureDrag(coords, initialCoords)));
 		},
 		onDragEnd({ coords, initialCoords, velocity }) {
-			const offset = dragOffset(coords, initialCoords);
+			const offset = dragDistance(coords, initialCoords);
 
 			if (offset >= STACK_DISMISS_DISTANCE || velocity.x >= STACK_DISMISS_VELOCITY) {
 				stackIndex.skip().then(() => {

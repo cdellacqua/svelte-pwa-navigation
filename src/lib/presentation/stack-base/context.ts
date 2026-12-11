@@ -1,5 +1,5 @@
 import { getContext, setContext, type Component } from 'svelte';
-import type { DragEdge } from '../../gestures/index.js';
+import type { DragEdge, Vec2D } from '../../gestures/index.js';
 import type { StackLifecyclePhaseMap } from './lifecycle.ts';
 import type { StackRendererEntry } from './stack-renderer.ts';
 
@@ -48,8 +48,22 @@ export type StackCtx = {
 	pop(returnValue?: unknown, options?: StackPopOptions): void;
 };
 
-/** Maps a length, in pixels, to the distance a drag covers to move an entry from offset 0 to 1. */
-export type DragTravel = (length: number) => number;
+/** A drag of an entry's `draggableEl` towards dismissing the entry. */
+export type Drag = {
+	/** How far, in pixels, the pointer has moved towards dismissing the entry. */
+	distance: number;
+	/** Where the pointer landed, in pixels from the top-left corner of `draggableEl`. */
+	grab: Vec2D;
+	/** The size of `draggableEl`, in pixels, regardless of transforms. */
+	size: { width: number; height: number };
+};
+
+/**
+ * The offset a drag moves an entry to, from 0 to 1: see `StackEntryCtx.offset`. Turning the drag
+ * into the offset at which the effect puts the grabbed point under the pointer makes the surface
+ * follow it.
+ */
+export type DragOffset = (drag: Drag) => number;
 
 export type StackEntryCtx = {
 	/** per entry since it's may be transformed when performing `pushMany` */
@@ -59,11 +73,11 @@ export type StackEntryCtx = {
 	get draggableEl(): HTMLElement | undefined | null;
 	set draggableEl(v: HTMLElement | undefined | null);
 	/**
-	 * Given how far `draggableEl` is from having left, how far a drag moves it to leave, in pixels:
-	 * the surface's effect's `travel`. The router uses the distance itself when it's `null`.
+	 * The offset a drag moves the entry to: the surface's effect's `dragOffset`. When it's `null`, the
+	 * router moves the entry by the drag's distance over the size of `draggableEl`.
 	 */
-	get dragTravel(): DragTravel | null;
-	set dragTravel(v: DragTravel | null);
+	get dragOffset(): DragOffset | null;
+	set dragOffset(v: DragOffset | null);
 	/** The edge towards which `draggableEl` is dragged to dismiss an overlay. Defaults to `bottom`. */
 	get dismissEdge(): DragEdge;
 	set dismissEdge(v: DragEdge);

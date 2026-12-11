@@ -35,6 +35,8 @@ export type OverlayCtx = {
 		options?: OverlayOptions
 	): Promise<Dismissible<TResult>>;
 	readonly stackIndex: number;
+	/** How much of the host's bottom the on-screen keyboard covers, in pixels. */
+	readonly keyboardInset: number;
 };
 
 export function setOverlayCtx(ctx: OverlayCtx): OverlayCtx {

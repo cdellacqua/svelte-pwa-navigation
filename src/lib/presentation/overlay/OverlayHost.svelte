@@ -24,7 +24,7 @@
 		type Dismissible
 	} from './context.ts';
 	import { EDGE_DIRECTION, towardsEdge } from './edge.ts';
-	import type { StackCtx } from '../stack-base/context.ts';
+	import type { Drag, StackCtx } from '../stack-base/context.ts';
 
 	type OverlayRenderState = {
 		stackIndex: number;
@@ -113,27 +113,35 @@
 
 	const dismissEdge = $derived(topEntry?.dismissEdge ?? 'bottom');
 
-	// How far a drag moves the top entry to dismiss it: see `SheetSurfaceEffect.travel`.
-	function topEntryTravel(): number {
-		const el = topEntry?.draggableEl;
-		// How far the entry is from having left the host, see `sheetSlide`.
-		const length =
-			((EDGE_DIRECTION[dismissEdge].axis === 'y' ? el?.offsetHeight : el?.offsetWidth) ?? 0) +
-			(dismissEdge === 'bottom' ? keyboardInset : 0);
-		return Math.max(topEntry?.dragTravel?.(length) ?? length, 1);
-	}
+	// Where the pointer landed on the top entry, measured once the drag is under way.
+	let grab: Vec2D | null = null;
 
-	function dragOffset(coords: Vec2D, initialCoords: Vec2D): number {
+	function dragDistance(coords: Vec2D, initialCoords: Vec2D): number {
 		const distance = towardsEdge(dismissEdge, coords) - towardsEdge(dismissEdge, initialCoords);
 		return Math.max(0, distance - SHEET_GESTURE_DECISION_THRESHOLD);
 	}
 
-	function dragTarget(offset: number): number {
-		return clamp(
-			entries.length - 1 - offset / topEntryTravel(),
-			entries.length - 2,
-			entries.length - 1
-		);
+	function measureDrag(coords: Vec2D, initialCoords: Vec2D): Drag {
+		const el = topEntry?.draggableEl;
+		if (!grab) {
+			const rect = el?.getBoundingClientRect();
+			grab = { x: initialCoords.x - (rect?.left ?? 0), y: initialCoords.y - (rect?.top ?? 0) };
+		}
+		return {
+			distance: dragDistance(coords, initialCoords),
+			grab,
+			size: { width: el?.offsetWidth ?? 0, height: el?.offsetHeight ?? 0 }
+		};
+	}
+
+	// See `SheetSurfaceEffect.dragOffset`. By default the entry leaves the host over its size towards
+	// the edge, plus the keyboard's for a bottom sheet, as with `sheetSlide`.
+	function dragTarget(drag: Drag): number {
+		const length =
+			(EDGE_DIRECTION[dismissEdge].axis === 'y' ? drag.size.height : drag.size.width) +
+			(dismissEdge === 'bottom' ? keyboardInset : 0);
+		const offset = topEntry?.dragOffset?.(drag) ?? drag.distance / Math.max(length, 1);
+		return entries.length - 1 - clamp(Number.isFinite(offset) ? offset : 0, 0, 1);
 	}
 
 	function animateSnapBack(): void {
@@ -191,6 +199,9 @@
 		present,
 		get stackIndex() {
 			return $stackIndex;
+		},
+		get keyboardInset() {
+			return keyboardInset;
 		}
 	});
 
@@ -206,13 +217,14 @@
 			);
 		},
 		onDragStart() {
+			grab = null;
 			void stackIndex.skip().catch(noop);
 		},
 		onDragMove({ coords, initialCoords }) {
-			stackIndex.target$.set(dragTarget(dragOffset(coords, initialCoords)));
+			stackIndex.target$.set(dragTarget(measureDrag(coords, initialCoords)));
 		},
 		onDragEnd({ coords, initialCoords, velocity }) {
-			const offset = dragOffset(coords, initialCoords);
+			const offset = dragDistance(coords, initialCoords);
 
 			if (
 				offset >= SHEET_DISMISS_DISTANCE ||

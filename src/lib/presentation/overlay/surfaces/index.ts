@@ -16,5 +16,6 @@ export {
 export {
 	default as SheetSurface,
 	sheetSlide,
-	type SheetSurfaceEffect
+	type SheetSurfaceEffect,
+	type SheetDrag
 } from './SheetSurface.svelte';

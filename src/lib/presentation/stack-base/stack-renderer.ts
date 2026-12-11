@@ -1,6 +1,6 @@
 import type { Component } from 'svelte';
 import type { DragEdge } from '../../gestures/index.js';
-import type { DragTravel } from './context.ts';
+import type { DragOffset } from './context.ts';
 import type { StackLifecyclePhaseMap } from './lifecycle.ts';
 
 export type StackRendererEntry<T extends Record<string, unknown> = Record<string, unknown>> = {
@@ -10,7 +10,7 @@ export type StackRendererEntry<T extends Record<string, unknown> = Record<string
 	props: T;
 	dismissible: boolean;
 	draggableEl: HTMLElement | null;
-	dragTravel: DragTravel | null;
+	dragOffset: DragOffset | null;
 	dismissEdge: DragEdge;
 	lifecycleListeners: { [K in keyof StackLifecyclePhaseMap]?: Array<StackLifecyclePhaseMap[K]> };
 	previouslyFocusedElement: HTMLElement | null;

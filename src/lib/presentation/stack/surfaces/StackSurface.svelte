@@ -1,16 +1,17 @@
 <script lang="ts" module>
 	import { clamp } from '../../../math/index.ts';
 	import type { PanelSurfaceStyle } from '../../surface-style.ts';
+	import type { Drag } from '../../stack-base/context.ts';
 
 	export type StackSurfaceEffect = {
 		/** How a stack entry looks at an offset: see `StackEntryCtx.offset`. */
 		style(offset: number): PanelSurfaceStyle;
 		/**
-		 * How far, in pixels, `style` moves the panel from offset 0 to 1, given the panel's width. A
-		 * swipe back moves the entry from 0 to 1 over this distance, so that the panel follows the
-		 * pointer. Defaults to the width.
+		 * The offset, from 0 to 1, that a swipe back moves the entry to. For the panel to follow the
+		 * pointer, it's the offset at which `style` puts the point under the pointer as far as the
+		 * pointer has moved: see `Drag`. Defaults to the distance over the panel's width.
 		 */
-		travel?(width: number): number;
+		dragOffset?(drag: Drag): number;
 	};
 
 	const STACK_SLIDE_MAX_TRAVEL = 480;
@@ -30,7 +31,7 @@
 				backdrop: { opacity: progress }
 			};
 		},
-		travel: (width) => Math.min(width, STACK_SLIDE_MAX_TRAVEL)
+		dragOffset: ({ distance, size }) => distance / Math.min(size.width, STACK_SLIDE_MAX_TRAVEL)
 	};
 </script>
 
@@ -55,11 +56,11 @@
 	const ctx = getStackEntryCtx();
 	const style = $derived(stackEffect.style(ctx.offset));
 	$effect(() => {
-		const travel = stackEffect.travel;
-		ctx.dragTravel = travel ? (width) => travel(width) : null;
+		const dragOffset = stackEffect.dragOffset;
+		ctx.dragOffset = dragOffset ? (drag) => dragOffset(drag) : null;
 
 		return () => {
-			ctx.dragTravel = null;
+			ctx.dragOffset = null;
 		};
 	});
 </script>

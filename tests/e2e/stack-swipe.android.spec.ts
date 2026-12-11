@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { clickButton, open, settle } from './helpers.ts';
+import { atRest, clickButton, open } from './helpers.ts';
 
 // The distance a swipe covers before it is decided, see StackRouter.
 const DECISION_THRESHOLD = 10;
@@ -11,8 +11,8 @@ for (const width of [412, 1600]) {
 		await page.setViewportSize({ width, height: 900 });
 		await open(page, '/stack');
 		await clickButton(page, 'Open order flow');
-		await settle(page);
 		const panel = page.locator('.stack-surface__inner').last();
+		await atRest(panel);
 		const before = (await panel.boundingBox())!;
 
 		const client = await page.context().newCDPSession(page);
@@ -25,10 +25,10 @@ for (const width of [412, 1600]) {
 				touchPoints: [{ ...from, x: from.x + (distance * i) / 15 }]
 			});
 		}
-		await settle(page);
 
-		const moved = (await panel.boundingBox())!.x - before.x;
-		expect(moved).toBeCloseTo(distance - DECISION_THRESHOLD, 0);
+		await expect
+			.poll(async () => (await panel.boundingBox())!.x - before.x)
+			.toBeCloseTo(distance - DECISION_THRESHOLD, 0);
 		await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 	});
 }

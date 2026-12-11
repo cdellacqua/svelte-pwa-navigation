@@ -78,19 +78,26 @@ further: tabs turn as a cube, screens swing around a corner, a sheet flips up li
 dialog spins in like a newspaper, all with `transform` and `opacity` (see its `effects.ts`). Effects run on every frame
 of a transition: keep them cheap, and prefer `transform` and `opacity`, which don't cause a layout.
 
-Screens in a stack and sheets can be dragged away. For the dragged surface to follow the pointer, a
-drag moves it from offset 0 to 1 over the distance its effect moves it. By default that distance is
-the surface's width, or for a sheet its size towards its edge (plus the keyboard's height for a
-`bottom` sheet). If your effect moves it by a different distance, give that distance as `travel`:
+Screens in a stack and sheets can be dragged away. For the dragged surface to follow the pointer,
+its effect's `dragOffset` turns the drag into the offset at which `style` puts the point under the
+pointer as far as the pointer has moved. It gets the `distance` the pointer has moved, where it
+`grab`bed the surface and the surface's `size` (sheets also get the `keyboardInset` and their
+`edge`). By default the offset is the distance over the surface's width, or for a sheet over its
+size towards its edge (plus the keyboard's height for a `bottom` sheet), which suits a slide by that
+much:
 
 ```ts
 const shortSlide: StackSurfaceEffect = {
 	style: (offset) => ({
 		panel: { transform: `translateX(calc(${clamp(offset, 0, 1)} * min(100%, 200px)))` }
 	}),
-	travel: (width) => Math.min(width, 200)
+	dragOffset: ({ distance, size }) => distance / Math.min(size.width, 200)
 };
 ```
+
+Effects that don't slide can follow the pointer too: in the `/effects` demo, screens swing around
+their bottom-left corner, and `dragOffset` solves for the angle that puts the grabbed point under the
+finger.
 
 `stackSlide` moves screens by their width, up to 480px, so they don't cross a whole wide screen.
 `tabSlide` shifts tabs by up to 96px and cross-fades them.

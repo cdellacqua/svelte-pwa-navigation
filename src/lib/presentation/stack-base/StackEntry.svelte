@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onDestroy, type Component as SvelteComponent } from 'svelte';
 	import type { DragEdge } from '../../gestures/index.js';
-	import { setStackEntryCtx, type DragTravel } from './context.ts';
+	import { setStackEntryCtx, type DragOffset } from './context.ts';
 	import { getSystemBackScope, setSystemBackScope } from '../system-back/context.ts';
 	import type { StackRendererEntry } from './stack-renderer.ts';
 	let {
@@ -9,7 +9,7 @@
 		props = {},
 		dismissible = $bindable(),
 		draggableEl = $bindable(),
-		dragTravel = $bindable(null),
+		dragOffset = $bindable(null),
 		dismissEdge = $bindable('bottom'),
 		lifecycleListeners = $bindable(),
 		stackIndex,
@@ -20,7 +20,7 @@
 		props?: Record<string, unknown>;
 		dismissible: boolean;
 		draggableEl?: HTMLElement | null;
-		dragTravel?: DragTravel | null;
+		dragOffset?: DragOffset | null;
 		dismissEdge?: DragEdge;
 		lifecycleListeners: StackRendererEntry['lifecycleListeners'];
 		stackIndex: number;
@@ -48,11 +48,11 @@
 		set draggableEl(v) {
 			draggableEl = v;
 		},
-		get dragTravel() {
-			return dragTravel;
+		get dragOffset() {
+			return dragOffset;
 		},
-		set dragTravel(v) {
-			dragTravel = v;
+		set dragOffset(v) {
+			dragOffset = v;
 		},
 		get dismissEdge() {
 			return dismissEdge;

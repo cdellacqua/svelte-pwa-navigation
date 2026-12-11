@@ -3,17 +3,24 @@
 	import { clamp } from '../../../math/index.ts';
 	import { EDGE_DIRECTION } from '$lib/presentation/overlay/edge.js';
 	import type { PanelSurfaceStyle } from '../../surface-style.ts';
+	import type { Drag } from '../../stack-base/context.ts';
+
+	/** A drag of a sheet towards its edge. */
+	export type SheetDrag = Drag & {
+		/** How much of the host's bottom the on-screen keyboard covers, in pixels. */
+		keyboardInset: number;
+	};
 
 	export type SheetSurfaceEffect = {
 		/** How a sheet attached to `edge` looks at an offset: see `StackEntryCtx.offset`. */
 		style(offset: number, edge: DragEdge): PanelSurfaceStyle;
 		/**
-		 * How far, in pixels, `style` moves the sheet from offset 0 to 1, given how far it is from
-		 * having left: its size towards `edge`, plus the on-screen keyboard's for a `bottom` sheet. A
-		 * drag towards the edge moves the sheet from 0 to 1 over this distance, so that the sheet
-		 * follows the pointer. Defaults to that length.
+		 * The offset, from 0 to 1, that a drag towards `edge` moves the sheet to. For the sheet to
+		 * follow the pointer, it's the offset at which `style` puts the point under the pointer as far
+		 * as the pointer has moved: see `Drag`. Defaults to the distance over how far the sheet is from
+		 * having left: its size towards `edge`, plus the keyboard's for a `bottom` sheet.
 		 */
-		travel?(length: number, edge: DragEdge): number;
+		dragOffset?(drag: SheetDrag, edge: DragEdge): number;
 	};
 
 	/**
@@ -61,7 +68,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
-	import { getOverlayEntryCtx } from '$lib/presentation/overlay/context.js';
+	import { getOverlayCtx, getOverlayEntryCtx } from '$lib/presentation/overlay/context.js';
 	import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
 
 	let {
@@ -100,6 +107,7 @@
 		effect?: SheetSurfaceEffect;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
+	const overlayCtx = getOverlayCtx();
 	let surfaceEl = $state<HTMLElement | null>(null);
 
 	const structuralStyle = $derived(
@@ -115,12 +123,14 @@
 		};
 	});
 	$effect(() => {
-		const travel = sheetEffect.travel;
+		const dragOffset = sheetEffect.dragOffset;
 		const currentEdge = edge;
-		ctx.dragTravel = travel ? (length) => travel(length, currentEdge) : null;
+		ctx.dragOffset = dragOffset
+			? (drag) => dragOffset({ ...drag, keyboardInset: overlayCtx.keyboardInset }, currentEdge)
+			: null;
 
 		return () => {
-			ctx.dragTravel = null;
+			ctx.dragOffset = null;
 		};
 	});
 	$effect(() => {
