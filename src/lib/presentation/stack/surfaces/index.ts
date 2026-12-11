@@ -1,1 +1,5 @@
-export { default as StackSurface } from './StackSurface.svelte';
+export {
+	default as StackSurface,
+	stackSlide,
+	type StackSurfaceEffect
+} from './StackSurface.svelte';

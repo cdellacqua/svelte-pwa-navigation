@@ -1,1 +1,1 @@
-export { default as TabSurface } from './TabSurface.svelte';
+export { default as TabSurface, tabSlide, type TabSurfaceEffect } from './TabSurface.svelte';

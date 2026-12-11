@@ -1,47 +1,41 @@
+<script lang="ts" module>
+	import type { SurfaceStyle } from '../../surface-style.ts';
+
+	/** How a tab looks at an offset: see `TabEntryCtx.offset`. */
+	export type TabSurfaceEffect = (offset: number) => SurfaceStyle;
+
+	/** It slides by a whole screen. A tab a whole screen away is out of sight. */
+	export const tabSlide: TabSurfaceEffect = (offset) => ({
+		transform: offset === 0 ? undefined : `translate3d(${100 * offset}%, 0, 0)`,
+		opacity: Math.abs(offset) >= 1 ? 0 : 1 - Math.abs(offset) * 0.5
+	});
+</script>
+
 <script lang="ts">
-	import { clamp } from '$lib/math/clamp.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { getTabEntryCtx } from '../context.js';
 
 	let {
+		effect = tabSlide,
 		children,
 		...forward
 	}: {
+		/** Replaces the default slide, e.g. with a short shift and a fade. */
+		effect?: TabSurfaceEffect;
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	const ctx = getTabEntryCtx();
-
-	const direction = $derived(Math.sign(ctx.targetTabIndex - ctx.lastTabIndex));
-	const travelDistance = $derived(Math.abs(ctx.targetTabIndex - ctx.lastTabIndex));
-	const transitionProgress = $derived(
-		travelDistance === 0
-			? 1
-			: clamp(Math.abs(ctx.tabIndex - ctx.lastTabIndex) / travelDistance, 0, 1)
-	);
-	const isSource = $derived(ctx.entryIndex === ctx.lastTabIndex);
-	const isTarget = $derived(ctx.entryIndex === ctx.targetTabIndex);
-	const offset = $derived.by(() => {
-		if (travelDistance === 0) {
-			return clamp(ctx.entryIndex - ctx.targetTabIndex, -1, 1);
-		}
-
-		if (isSource) {
-			return -direction * transitionProgress;
-		}
-
-		if (isTarget) {
-			return direction * (1 - transitionProgress);
-		}
-
-		return direction > 0 ? -1 : 1;
-	});
-	const transform = $derived(offset === 0 ? undefined : `translate3d(${100 * offset}%, 0, 0)`);
-	const opacity = $derived(isSource || isTarget ? 1 - Math.min(Math.abs(offset) * 0.5, 0.5) : 0);
+	const style = $derived(effect(ctx.offset));
 </script>
 
-<div {...forward} class:tab-surface={true} style:transform style:opacity>
+<div
+	{...forward}
+	class:tab-surface={true}
+	style:transform={style.transform}
+	style:opacity={style.opacity}
+>
 	<div class="tab-surface__inner">
 		{@render children?.()}
 	</div>

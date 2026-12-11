@@ -1,5 +1,42 @@
 <script module lang="ts">
 	import type { DragEdge } from '../../../gestures/index.ts';
+	import { clamp } from '../../../math/index.ts';
+	import { EDGE_DIRECTION } from '$lib/presentation/overlay/edge.js';
+	import type { PanelSurfaceStyle } from '../../surface-style.ts';
+
+	/** How a sheet attached to `edge` looks at an offset: see `StackEntryCtx.offset`. */
+	export type SheetSurfaceEffect = (offset: number, edge: DragEdge) => PanelSurfaceStyle;
+
+	/**
+	 * It slides in from its edge over a backdrop that fades in, and tilts back as other sheets cover
+	 * it.
+	 */
+	export const sheetSlide: SheetSurfaceEffect = (offset, edge) => {
+		const progress = 1 - clamp(offset, 0, 1);
+		const backdrop = { opacity: progress };
+		if (offset === 0) {
+			return { backdrop };
+		}
+
+		const depth = -offset;
+		const { axis, sign } = EDGE_DIRECTION[edge];
+		// The keyboard inset is included because the keyboard may hide, and stop covering the sheet, while
+		// the sheet is still leaving.
+		const travel = edge === 'bottom' ? '(100% + var(--overlay-keyboard-inset, 0px))' : '100%';
+		const shift = `calc(${sign} * (${1 - progress} * ${travel} - ${depth * 5}px))`;
+		// The side opposite to the edge tilts away from the viewer.
+		const tilt = sign * depth * 2;
+
+		return {
+			panel: {
+				transform:
+					axis === 'y'
+						? `translateZ(${-5 * depth}px) translateY(${shift}) rotateX(${tilt}deg)`
+						: `translateZ(${-5 * depth}px) translateX(${shift}) rotateY(${-tilt}deg)`
+			},
+			backdrop
+		};
+	};
 
 	const DEFAULT_RADIUS: Record<DragEdge, string> = {
 		bottom: '1rem 1rem 0 0',
@@ -12,10 +49,8 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { clamp } from '../../../math/index.ts';
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
 	import { getOverlayEntryCtx } from '$lib/presentation/overlay/context.js';
-	import { EDGE_DIRECTION } from '$lib/presentation/overlay/edge.js';
 	import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
 
 	let {
@@ -25,6 +60,8 @@
 		maxWidth = '42rem',
 		radius,
 		size = 'content',
+		// Not `effect`, which would make `$effect` read as a store.
+		effect: sheetEffect = sheetSlide,
 		...forward
 	}: {
 		children?: Snippet;
@@ -48,6 +85,8 @@
 		 * regardless of them.
 		 */
 		size?: 'content' | 'fill';
+		/** Replaces the default slide. */
+		effect?: SheetSurfaceEffect;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
 	let surfaceEl = $state<HTMLElement | null>(null);
@@ -71,25 +110,7 @@
 			ctx.dismissEdge = 'bottom';
 		};
 	});
-	const depthRatio = $derived(ctx.stackIndex - ctx.entryIndex);
-	const progress = $derived(1 - clamp(-depthRatio, 0, 1));
-	const transform = $derived.by(() => {
-		if (depthRatio === 0) {
-			return undefined;
-		}
-
-		const { axis, sign } = EDGE_DIRECTION[edge];
-		// The keyboard inset is included because the keyboard may hide, and stop covering the sheet, while
-		// the sheet is still leaving.
-		const travel = edge === 'bottom' ? '(100% + var(--overlay-keyboard-inset, 0px))' : '100%';
-		const offset = `calc(${sign} * (${1 - progress} * ${travel} - ${depthRatio * 5}px))`;
-		// The side opposite to the edge tilts away from the viewer.
-		const tilt = sign * depthRatio * 2;
-
-		return axis === 'y'
-			? `translateZ(${-5 * depthRatio}px) translateY(${offset}) rotateX(${tilt}deg)`
-			: `translateZ(${-5 * depthRatio}px) translateX(${offset}) rotateY(${-tilt}deg)`;
-	});
+	const style = $derived(sheetEffect(ctx.offset, edge));
 
 	const overlayEntryCtx = getOverlayEntryCtx();
 	const dismiss = () => overlayEntryCtx.dismiss();
@@ -119,7 +140,8 @@
 	<div
 		bind:this={backdropEl}
 		class="sheet-surface__backdrop"
-		style:opacity={progress}
+		style:transform={style.backdrop?.transform}
+		style:opacity={style.backdrop?.opacity}
 		onclick={ctx.dismissible ? dismiss : undefined}
 	></div>
 	<div class="sheet-surface__frame sheet-surface__frame--{edge}">
@@ -127,7 +149,8 @@
 			bind:this={surfaceEl}
 			class="sheet-surface__inner"
 			class:sheet-surface__inner--fill={size === 'fill'}
-			style:transform
+			style:transform={style.panel?.transform}
+			style:opacity={style.panel?.opacity}
 		>
 			{@render children?.()}
 		</div>

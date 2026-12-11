@@ -39,6 +39,43 @@ full-height panel in wide windows. It may change while the sheet is open:
 `size` is about how far the sheet extends from its edge, so on the left and right it's the width:
 `content` fits the children, and `fill` takes all that's available, both up to `maxWidth`.
 
+## Transitions
+
+Every surface animates with an `effect`: a function of its entry's offset that returns styles. Pass
+your own to replace the default, which is exported to build upon.
+
+The offset is how far an entry is from being the one shown, and can also be read from the entry's
+context:
+
+| Surface             | Offset                                                                                                            | Effect returns           | Default            |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------ |
+| `TabSurface`        | `getTabEntryCtx().offset`: -1 is one screen to the left, 1 one screen to the right                                | `{ transform, opacity }` | `tabSlide`         |
+| `StackSurface`      | `getStackEntryCtx().offset`: between 0 and 1 while entering or leaving, below 0 while covered by `n` entries (-n) | `{ panel, backdrop }`    | `stackSlide`       |
+| `OverlaySurface`    | as `StackSurface`                                                                                                 | `{ transform, opacity }` | `overlayRise`      |
+| `DialogSurface`     | as `StackSurface`                                                                                                 | `{ panel, backdrop }`    | `dialogRise`       |
+| `SheetSurface`      | as `StackSurface`; the effect also gets the `edge`                                                                | `{ panel, backdrop }`    | `sheetSlide`       |
+| `BackgroundSurface` | 0 with no overlay, -n behind `n` overlays                                                                         | `{ transform, opacity }` | `backgroundRecede` |
+
+For example, tabs that shift a little and cross-fade, instead of sliding by a whole screen:
+
+```svelte
+<script lang="ts">
+	import { TabSurface, type TabSurfaceEffect } from 'svelte-pwa-navigation';
+
+	const shiftAndFade: TabSurfaceEffect = (offset) => ({
+		transform: `translate3d(${10 * offset}px, 0, 0)`,
+		opacity: 1 - Math.abs(offset)
+	});
+</script>
+
+<TabSurface effect={shiftAndFade}>...</TabSurface>
+```
+
+Tabs then overlap during the transition, so fade them out completely. The `/effects` demo goes
+further: tabs turn as a cube, screens swing around a corner, a sheet flips up like a page and a
+dialog spins in like a newspaper, all with `transform` and `opacity` (see its `effects.ts`). Effects run on every frame
+of a transition: keep them cheap, and prefer `transform` and `opacity`, which don't cause a layout.
+
 ## Sheets, dialogs and the on-screen keyboard
 
 Sheets lay out above the on-screen keyboard. By default they fit their content; pass `size="fill"`

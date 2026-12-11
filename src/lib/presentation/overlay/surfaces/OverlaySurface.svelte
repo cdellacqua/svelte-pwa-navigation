@@ -1,21 +1,44 @@
+<script lang="ts" module>
+	import { clamp } from '../../../math/index.ts';
+	import type { SurfaceStyle } from '../../surface-style.ts';
+
+	/** How an overlay looks at an offset: see `StackEntryCtx.offset`. */
+	export type OverlaySurfaceEffect = (offset: number) => SurfaceStyle;
+
+	/** It rises a little and fades in. */
+	export const overlayRise: OverlaySurfaceEffect = (offset) => {
+		const progress = 1 - clamp(offset, 0, 1);
+		return {
+			transform: progress !== 1 ? `translateY(${(1 - progress) * 24}px)` : undefined,
+			opacity: progress
+		};
+	};
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { clamp } from '../../../math/index.ts';
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
 
 	let {
+		effect = overlayRise,
 		children,
 		...forward
 	}: {
+		/** Replaces the default rise and fade. */
+		effect?: OverlaySurfaceEffect;
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
-	const progress = $derived(1 - clamp(ctx.entryIndex - ctx.stackIndex, 0, 1));
-	const transform = $derived(progress !== 1 ? `translateY(${(1 - progress) * 24}px)` : undefined);
+	const style = $derived(effect(ctx.offset));
 </script>
 
-<div {...forward} class:overlay-surface={true} style:opacity={progress} style:transform>
+<div
+	{...forward}
+	class:overlay-surface={true}
+	style:transform={style.transform}
+	style:opacity={style.opacity}
+>
 	<div class="overlay-surface__inner">
 		{@render children?.()}
 	</div>

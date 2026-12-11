@@ -18,6 +18,11 @@ export type TabEntryCtx = {
 	readonly entryIndex: number;
 	readonly targetTabIndex: number;
 	readonly lastTabIndex: number;
+	/**
+	 * Where the tab is relative to the screen during a transition: 0 when it's in place, -1 one
+	 * screen to the left, 1 one screen to the right.
+	 */
+	readonly offset: number;
 	useLifecycleListener<K extends keyof TabLifecyclePhaseMap>(
 		lifecyclePhase: K,
 		listener: TabLifecyclePhaseMap[K]

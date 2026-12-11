@@ -1,7 +1,29 @@
+<script lang="ts" module>
+	import { clamp } from '../../../math/index.ts';
+	import type { PanelSurfaceStyle } from '../../surface-style.ts';
+
+	/** How a dialog looks at an offset: see `StackEntryCtx.offset`. */
+	export type DialogSurfaceEffect = (offset: number) => PanelSurfaceStyle;
+
+	/** It rises, grows a little and fades in, over a backdrop that fades in. */
+	export const dialogRise: DialogSurfaceEffect = (offset) => {
+		const progress = 1 - clamp(offset, 0, 1);
+		return {
+			panel: {
+				transform:
+					progress !== 1
+						? `translateY(${(1 - progress) * 18}px) scale(${0.96 + progress * 0.04})`
+						: undefined,
+				opacity: progress
+			},
+			backdrop: { opacity: progress }
+		};
+	};
+</script>
+
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { clamp } from '../../../math/index.ts';
 	import { getStackEntryCtx } from '$lib/presentation/stack-base/context.js';
 	import { getOverlayEntryCtx } from '$lib/presentation/overlay/context.js';
 	import { useEventListener } from '$lib/svelte-extra/use-event-listener.svelte.js';
@@ -10,23 +32,21 @@
 		children,
 		inset = '2rem',
 		maxWidth = '34rem',
+		effect = dialogRise,
 		...forward
 	}: {
 		children?: Snippet;
 		inset?: string;
 		maxWidth?: string;
+		/** Replaces the default rise and fade. */
+		effect?: DialogSurfaceEffect;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
 
 	const structuralStyle = $derived(
 		`--dialog-surface-inset: ${inset}; --dialog-surface-max-width: ${maxWidth};`
 	);
-	const progress = $derived(1 - clamp(ctx.entryIndex - ctx.stackIndex, 0, 1));
-	const transform = $derived(
-		progress !== 1
-			? `translateY(${(1 - progress) * 18}px) scale(${0.96 + progress * 0.04})`
-			: undefined
-	);
+	const style = $derived(effect(ctx.offset));
 
 	const overlayEntryCtx = getOverlayEntryCtx();
 	const dismiss = () => overlayEntryCtx.dismiss();
@@ -56,11 +76,16 @@
 	<div
 		bind:this={backdropEl}
 		class="dialog-surface__backdrop"
-		style:opacity={progress}
+		style:transform={style.backdrop?.transform}
+		style:opacity={style.backdrop?.opacity}
 		onclick={ctx.dismissible ? dismiss : undefined}
 	></div>
 	<div class="dialog-surface__frame">
-		<div class="dialog-surface__inner" style:opacity={progress} style:transform>
+		<div
+			class="dialog-surface__inner"
+			style:transform={style.panel?.transform}
+			style:opacity={style.panel?.opacity}
+		>
 			{@render children?.()}
 		</div>
 	</div>

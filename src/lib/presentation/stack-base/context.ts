@@ -59,6 +59,11 @@ export type StackEntryCtx = {
 	get dismissEdge(): DragEdge;
 	set dismissEdge(v: DragEdge);
 	readonly entryIndex: number;
+	/**
+	 * `entryIndex - stackIndex`: 0 when the entry is the one shown, between 0 and 1 while it enters or
+	 * leaves, and below 0 while entries above it cover it (-1 for one, -2 for two...).
+	 */
+	readonly offset: number;
 	useLifecycleListener<K extends keyof StackLifecyclePhaseMap>(
 		lifecyclePhase: K,
 		listener: StackLifecyclePhaseMap[K]

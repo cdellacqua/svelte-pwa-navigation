@@ -3,6 +3,7 @@
 	import { setTabEntryCtx } from './context.js';
 	import { getSystemBackScope, setSystemBackScope } from '../system-back/context.ts';
 	import type { TabLifecyclePhaseMap } from './lifecycle.js';
+	import { tabOffset } from './offset.js';
 	type TabLifecycleListeners = {
 		[K in keyof TabLifecyclePhaseMap]?: Array<TabLifecyclePhaseMap[K]>;
 	};
@@ -34,7 +35,12 @@
 		}
 	});
 
+	const offset = $derived(tabOffset({ tabIndex, entryIndex, targetTabIndex, lastTabIndex }));
+
 	setTabEntryCtx({
+		get offset() {
+			return offset;
+		},
 		get tabIndex() {
 			return tabIndex;
 		},

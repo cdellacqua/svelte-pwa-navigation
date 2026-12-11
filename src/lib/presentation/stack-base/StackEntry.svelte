@@ -58,6 +58,9 @@
 		get entryIndex() {
 			return entryIndex;
 		},
+		get offset() {
+			return entryIndex - stackIndex;
+		},
 		useLifecycleListener(lifecyclePhase, listener) {
 			lifecycleListeners = {
 				...lifecycleListeners,

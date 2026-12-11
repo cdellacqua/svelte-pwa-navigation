@@ -1,28 +1,48 @@
-<script lang="ts">
+<script lang="ts" module>
 	import { clamp } from '$lib/math/clamp.js';
+	import type { SurfaceStyle } from '../../surface-style.ts';
+
+	/**
+	 * How what's behind the overlays looks at an offset: 0 with no overlay, -1 behind one, -2 behind
+	 * two...
+	 */
+	export type BackgroundSurfaceEffect = (offset: number) => SurfaceStyle;
+
+	/** It shrinks and dims a little behind overlays. */
+	export const backgroundRecede: BackgroundSurfaceEffect = (offset) => {
+		const covered = clamp(-offset, 0, 1);
+		return covered === 0
+			? {}
+			: { transform: `scale(${1 - covered * 0.015})`, opacity: 1 - covered * 0.08 };
+	};
+</script>
+
+<script lang="ts">
 	import { getOverlayCtx } from '$lib/presentation/overlay/context.js';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 
 	let {
+		effect = backgroundRecede,
 		children,
 		...forward
 	}: {
+		/** Replaces the default shrinking and dimming. */
+		effect?: BackgroundSurfaceEffect;
 		children: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	const ctx = getOverlayCtx();
 
-	const overlayValue = $derived(clamp(ctx.stackIndex + 1, 0, 1));
-	const transform = $derived(overlayValue === 0 ? undefined : `scale(${1 - overlayValue * 0.015})`);
-	const opacity = $derived(overlayValue === 0 ? undefined : 1 - overlayValue * 0.08);
+	// The overlays' index is -1 when there are none.
+	const style = $derived(effect(-(ctx.stackIndex + 1)));
 </script>
 
 <div
 	{...forward}
 	class:background-surface={true}
-	style:transform
-	style:opacity
+	style:transform={style.transform}
+	style:opacity={style.opacity}
 	inert={ctx.stackIndex !== -1}
 >
 	{@render children?.()}
