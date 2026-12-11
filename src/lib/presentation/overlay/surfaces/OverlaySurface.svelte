@@ -2,16 +2,20 @@
 	import { clamp } from '../../../math/index.ts';
 	import type { SurfaceStyle } from '../../surface-style.ts';
 
-	/** How an overlay looks at an offset: see `StackEntryCtx.offset`. */
-	export type OverlaySurfaceEffect = (offset: number) => SurfaceStyle;
+	export type OverlaySurfaceEffect = {
+		/** How an overlay looks at an offset: see `StackEntryCtx.offset`. */
+		style(offset: number): SurfaceStyle;
+	};
 
 	/** It rises a little and fades in. */
-	export const overlayRise: OverlaySurfaceEffect = (offset) => {
-		const progress = 1 - clamp(offset, 0, 1);
-		return {
-			transform: progress !== 1 ? `translateY(${(1 - progress) * 24}px)` : undefined,
-			opacity: progress
-		};
+	export const overlayRise: OverlaySurfaceEffect = {
+		style(offset) {
+			const progress = 1 - clamp(offset, 0, 1);
+			return {
+				transform: progress !== 1 ? `translateY(${(1 - progress) * 24}px)` : undefined,
+				opacity: progress
+			};
+		}
 	};
 </script>
 
@@ -30,7 +34,7 @@
 		children?: Snippet;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 	const ctx = getStackEntryCtx();
-	const style = $derived(effect(ctx.offset));
+	const style = $derived(effect.style(ctx.offset));
 </script>
 
 <div

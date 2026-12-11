@@ -2,22 +2,26 @@
 	import { clamp } from '../../../math/index.ts';
 	import type { PanelSurfaceStyle } from '../../surface-style.ts';
 
-	/** How a dialog looks at an offset: see `StackEntryCtx.offset`. */
-	export type DialogSurfaceEffect = (offset: number) => PanelSurfaceStyle;
+	export type DialogSurfaceEffect = {
+		/** How a dialog looks at an offset: see `StackEntryCtx.offset`. */
+		style(offset: number): PanelSurfaceStyle;
+	};
 
 	/** It rises, grows a little and fades in, over a backdrop that fades in. */
-	export const dialogRise: DialogSurfaceEffect = (offset) => {
-		const progress = 1 - clamp(offset, 0, 1);
-		return {
-			panel: {
-				transform:
-					progress !== 1
-						? `translateY(${(1 - progress) * 18}px) scale(${0.96 + progress * 0.04})`
-						: undefined,
-				opacity: progress
-			},
-			backdrop: { opacity: progress }
-		};
+	export const dialogRise: DialogSurfaceEffect = {
+		style(offset) {
+			const progress = 1 - clamp(offset, 0, 1);
+			return {
+				panel: {
+					transform:
+						progress !== 1
+							? `translateY(${(1 - progress) * 18}px) scale(${0.96 + progress * 0.04})`
+							: undefined,
+					opacity: progress
+				},
+				backdrop: { opacity: progress }
+			};
+		}
 	};
 </script>
 
@@ -46,7 +50,7 @@
 	const structuralStyle = $derived(
 		`--dialog-surface-inset: ${inset}; --dialog-surface-max-width: ${maxWidth};`
 	);
-	const style = $derived(effect(ctx.offset));
+	const style = $derived(effect.style(ctx.offset));
 
 	const overlayEntryCtx = getOverlayEntryCtx();
 	const dismiss = () => overlayEntryCtx.dismiss();

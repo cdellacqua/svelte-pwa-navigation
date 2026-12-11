@@ -2,18 +2,22 @@
 	import { clamp } from '$lib/math/clamp.js';
 	import type { SurfaceStyle } from '../../surface-style.ts';
 
-	/**
-	 * How what's behind the overlays looks at an offset: 0 with no overlay, -1 behind one, -2 behind
-	 * two...
-	 */
-	export type BackgroundSurfaceEffect = (offset: number) => SurfaceStyle;
+	export type BackgroundSurfaceEffect = {
+		/**
+		 * How what's behind the overlays looks at an offset: 0 with no overlay, -1 behind one, -2
+		 * behind two...
+		 */
+		style(offset: number): SurfaceStyle;
+	};
 
 	/** It shrinks and dims a little behind overlays. */
-	export const backgroundRecede: BackgroundSurfaceEffect = (offset) => {
-		const covered = clamp(-offset, 0, 1);
-		return covered === 0
-			? {}
-			: { transform: `scale(${1 - covered * 0.015})`, opacity: 1 - covered * 0.08 };
+	export const backgroundRecede: BackgroundSurfaceEffect = {
+		style(offset) {
+			const covered = clamp(-offset, 0, 1);
+			return covered === 0
+				? {}
+				: { transform: `scale(${1 - covered * 0.015})`, opacity: 1 - covered * 0.08 };
+		}
 	};
 </script>
 
@@ -35,7 +39,7 @@
 	const ctx = getOverlayCtx();
 
 	// The overlays' index is -1 when there are none.
-	const style = $derived(effect(-(ctx.stackIndex + 1)));
+	const style = $derived(effect.style(-(ctx.stackIndex + 1)));
 </script>
 
 <div

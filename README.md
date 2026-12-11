@@ -41,13 +41,13 @@ full-height panel in wide windows. It may change while the sheet is open:
 
 ## Transitions
 
-Every surface animates with an `effect`: a function of its entry's offset that returns styles. Pass
-your own to replace the default, which is exported to build upon.
+Every surface animates with an `effect`: an object whose `style` method turns its entry's offset
+into styles. Pass your own to replace the default, which is exported to build upon.
 
 The offset is how far an entry is from being the one shown, and can also be read from the entry's
 context:
 
-| Surface             | Offset                                                                                                            | Effect returns           | Default            |
+| Surface             | Offset                                                                                                            | `style` returns          | Default            |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------- | ------------------------ | ------------------ |
 | `TabSurface`        | `getTabEntryCtx().offset`: -1 is one screen to the left, 1 one screen to the right                                | `{ transform, opacity }` | `tabSlide`         |
 | `StackSurface`      | `getStackEntryCtx().offset`: between 0 and 1 while entering or leaving, below 0 while covered by `n` entries (-n) | `{ panel, backdrop }`    | `stackSlide`       |
@@ -56,16 +56,18 @@ context:
 | `SheetSurface`      | as `StackSurface`; the effect also gets the `edge`                                                                | `{ panel, backdrop }`    | `sheetSlide`       |
 | `BackgroundSurface` | 0 with no overlay, -n behind `n` overlays                                                                         | `{ transform, opacity }` | `backgroundRecede` |
 
-For example, tabs that shift a little and cross-fade, instead of sliding by a whole screen:
+For example, tabs that only shift a little and cross-fade, on every screen:
 
 ```svelte
 <script lang="ts">
 	import { TabSurface, type TabSurfaceEffect } from 'svelte-pwa-navigation';
 
-	const shiftAndFade: TabSurfaceEffect = (offset) => ({
-		transform: `translate3d(${10 * offset}px, 0, 0)`,
-		opacity: 1 - Math.abs(offset)
-	});
+	const shiftAndFade: TabSurfaceEffect = {
+		style: (offset) => ({
+			transform: `translate3d(${10 * offset}px, 0, 0)`,
+			opacity: 1 - Math.abs(offset)
+		})
+	};
 </script>
 
 <TabSurface effect={shiftAndFade}>...</TabSurface>
@@ -75,6 +77,23 @@ Tabs then overlap during the transition, so fade them out completely. The `/effe
 further: tabs turn as a cube, screens swing around a corner, a sheet flips up like a page and a
 dialog spins in like a newspaper, all with `transform` and `opacity` (see its `effects.ts`). Effects run on every frame
 of a transition: keep them cheap, and prefer `transform` and `opacity`, which don't cause a layout.
+
+Screens in a stack and sheets can be dragged away. For the dragged surface to follow the pointer, a
+drag moves it from offset 0 to 1 over the distance its effect moves it. By default that distance is
+the surface's width, or for a sheet its size towards its edge (plus the keyboard's height for a
+`bottom` sheet). If your effect moves it by a different distance, give that distance as `travel`:
+
+```ts
+const shortSlide: StackSurfaceEffect = {
+	style: (offset) => ({
+		panel: { transform: `translateX(calc(${clamp(offset, 0, 1)} * min(100%, 200px)))` }
+	}),
+	travel: (width) => Math.min(width, 200)
+};
+```
+
+`stackSlide` moves screens by their width, up to 480px, so they don't cross a whole wide screen.
+`tabSlide` shifts tabs by up to 96px and cross-fades them.
 
 ## Sheets, dialogs and the on-screen keyboard
 

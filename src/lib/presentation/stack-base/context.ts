@@ -48,6 +48,9 @@ export type StackCtx = {
 	pop(returnValue?: unknown, options?: StackPopOptions): void;
 };
 
+/** Maps a length, in pixels, to the distance a drag covers to move an entry from offset 0 to 1. */
+export type DragTravel = (length: number) => number;
+
 export type StackEntryCtx = {
 	/** per entry since it's may be transformed when performing `pushMany` */
 	readonly stackIndex: number;
@@ -55,6 +58,12 @@ export type StackEntryCtx = {
 	set dismissible(v: boolean);
 	get draggableEl(): HTMLElement | undefined | null;
 	set draggableEl(v: HTMLElement | undefined | null);
+	/**
+	 * Given how far `draggableEl` is from having left, how far a drag moves it to leave, in pixels:
+	 * the surface's effect's `travel`. The router uses the distance itself when it's `null`.
+	 */
+	get dragTravel(): DragTravel | null;
+	set dragTravel(v: DragTravel | null);
 	/** The edge towards which `draggableEl` is dragged to dismiss an overlay. Defaults to `bottom`. */
 	get dismissEdge(): DragEdge;
 	set dismissEdge(v: DragEdge);

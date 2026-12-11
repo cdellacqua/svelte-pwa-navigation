@@ -113,12 +113,14 @@
 
 	const dismissEdge = $derived(topEntry?.dismissEdge ?? 'bottom');
 
-	// How far the top entry travels to leave the host, see SheetSurface's transform.
+	// How far a drag moves the top entry to dismiss it: see `SheetSurfaceEffect.travel`.
 	function topEntryTravel(): number {
 		const el = topEntry?.draggableEl;
+		// How far the entry is from having left the host, see `sheetSlide`.
 		const length =
-			(EDGE_DIRECTION[dismissEdge].axis === 'y' ? el?.offsetHeight : el?.offsetWidth) ?? 0;
-		return Math.max(length + (dismissEdge === 'bottom' ? keyboardInset : 0), 1);
+			((EDGE_DIRECTION[dismissEdge].axis === 'y' ? el?.offsetHeight : el?.offsetWidth) ?? 0) +
+			(dismissEdge === 'bottom' ? keyboardInset : 0);
+		return Math.max(topEntry?.dragTravel?.(length) ?? length, 1);
 	}
 
 	function dragOffset(coords: Vec2D, initialCoords: Vec2D): number {

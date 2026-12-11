@@ -4,38 +4,49 @@
 	import { EDGE_DIRECTION } from '$lib/presentation/overlay/edge.js';
 	import type { PanelSurfaceStyle } from '../../surface-style.ts';
 
-	/** How a sheet attached to `edge` looks at an offset: see `StackEntryCtx.offset`. */
-	export type SheetSurfaceEffect = (offset: number, edge: DragEdge) => PanelSurfaceStyle;
+	export type SheetSurfaceEffect = {
+		/** How a sheet attached to `edge` looks at an offset: see `StackEntryCtx.offset`. */
+		style(offset: number, edge: DragEdge): PanelSurfaceStyle;
+		/**
+		 * How far, in pixels, `style` moves the sheet from offset 0 to 1, given how far it is from
+		 * having left: its size towards `edge`, plus the on-screen keyboard's for a `bottom` sheet. A
+		 * drag towards the edge moves the sheet from 0 to 1 over this distance, so that the sheet
+		 * follows the pointer. Defaults to that length.
+		 */
+		travel?(length: number, edge: DragEdge): number;
+	};
 
 	/**
 	 * It slides in from its edge over a backdrop that fades in, and tilts back as other sheets cover
 	 * it.
 	 */
-	export const sheetSlide: SheetSurfaceEffect = (offset, edge) => {
-		const progress = 1 - clamp(offset, 0, 1);
-		const backdrop = { opacity: progress };
-		if (offset === 0) {
-			return { backdrop };
+	export const sheetSlide: SheetSurfaceEffect = {
+		style(offset, edge) {
+			const progress = 1 - clamp(offset, 0, 1);
+			const backdrop = { opacity: progress };
+			if (offset === 0) {
+				return { backdrop };
+			}
+
+			const depth = -offset;
+			const { axis, sign } = EDGE_DIRECTION[edge];
+			// The keyboard inset is included because the keyboard may hide, and stop covering the sheet, while
+			// the sheet is still leaving.
+			const travel = edge === 'bottom' ? '(100% + var(--overlay-keyboard-inset, 0px))' : '100%';
+			const shift = `calc(${sign} * (${1 - progress} * ${travel} - ${depth * 5}px))`;
+			// The side opposite to the edge tilts away from the viewer.
+			const tilt = sign * depth * 2;
+
+			return {
+				panel: {
+					transform:
+						axis === 'y'
+							? `translateZ(${-5 * depth}px) translateY(${shift}) rotateX(${tilt}deg)`
+							: `translateZ(${-5 * depth}px) translateX(${shift}) rotateY(${-tilt}deg)`
+				},
+				backdrop
+			};
 		}
-
-		const depth = -offset;
-		const { axis, sign } = EDGE_DIRECTION[edge];
-		// The keyboard inset is included because the keyboard may hide, and stop covering the sheet, while
-		// the sheet is still leaving.
-		const travel = edge === 'bottom' ? '(100% + var(--overlay-keyboard-inset, 0px))' : '100%';
-		const shift = `calc(${sign} * (${1 - progress} * ${travel} - ${depth * 5}px))`;
-		// The side opposite to the edge tilts away from the viewer.
-		const tilt = sign * depth * 2;
-
-		return {
-			panel: {
-				transform:
-					axis === 'y'
-						? `translateZ(${-5 * depth}px) translateY(${shift}) rotateX(${tilt}deg)`
-						: `translateZ(${-5 * depth}px) translateX(${shift}) rotateY(${-tilt}deg)`
-			},
-			backdrop
-		};
 	};
 
 	const DEFAULT_RADIUS: Record<DragEdge, string> = {
@@ -104,13 +115,22 @@
 		};
 	});
 	$effect(() => {
+		const travel = sheetEffect.travel;
+		const currentEdge = edge;
+		ctx.dragTravel = travel ? (length) => travel(length, currentEdge) : null;
+
+		return () => {
+			ctx.dragTravel = null;
+		};
+	});
+	$effect(() => {
 		ctx.dismissEdge = edge;
 
 		return () => {
 			ctx.dismissEdge = 'bottom';
 		};
 	});
-	const style = $derived(sheetEffect(ctx.offset, edge));
+	const style = $derived(sheetEffect.style(ctx.offset, edge));
 
 	const overlayEntryCtx = getOverlayEntryCtx();
 	const dismiss = () => overlayEntryCtx.dismiss();

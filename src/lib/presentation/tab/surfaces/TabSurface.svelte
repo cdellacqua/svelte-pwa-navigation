@@ -1,14 +1,18 @@
 <script lang="ts" module>
 	import type { SurfaceStyle } from '../../surface-style.ts';
 
-	/** How a tab looks at an offset: see `TabEntryCtx.offset`. */
-	export type TabSurfaceEffect = (offset: number) => SurfaceStyle;
+	export type TabSurfaceEffect = {
+		/** How a tab looks at an offset: see `TabEntryCtx.offset`. */
+		style(offset: number): SurfaceStyle;
+	};
 
-	/** It slides by a whole screen. A tab a whole screen away is out of sight. */
-	export const tabSlide: TabSurfaceEffect = (offset) => ({
-		transform: offset === 0 ? undefined : `translate3d(${100 * offset}%, 0, 0)`,
-		opacity: Math.abs(offset) >= 1 ? 0 : 1 - Math.abs(offset) * 0.5
-	});
+	/** It shifts by its width, up to 96px, and cross-fades. */
+	export const tabSlide: TabSurfaceEffect = {
+		style: (offset) => ({
+			transform: offset === 0 ? undefined : `translate3d(calc(${offset} * min(100%, 96px)), 0, 0)`,
+			opacity: 1 - Math.min(Math.abs(offset), 1)
+		})
+	};
 </script>
 
 <script lang="ts">
@@ -27,7 +31,7 @@
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	const ctx = getTabEntryCtx();
-	const style = $derived(effect(ctx.offset));
+	const style = $derived(effect.style(ctx.offset));
 </script>
 
 <div

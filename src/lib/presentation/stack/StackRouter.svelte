@@ -37,8 +37,10 @@
 	});
 	let stackRenderer = $state<{ pop: StackCtx['pop'] } | null>(null);
 
-	function topEntryWidth(): number {
-		return Math.max(topEntry?.draggableEl?.offsetWidth ?? 0, 1);
+	// How far a swipe moves the top entry to pop it: see `StackSurfaceEffect.travel`.
+	function topEntryTravel(): number {
+		const width = topEntry?.draggableEl?.offsetWidth ?? 0;
+		return Math.max(topEntry?.dragTravel?.(width) ?? width, 1);
 	}
 
 	function dragOffset(coords: { x: number }, initialCoords: { x: number }): number {
@@ -47,7 +49,7 @@
 
 	function dragTarget(offset: number): number {
 		return clamp(
-			entries.length - 1 - offset / topEntryWidth(),
+			entries.length - 1 - offset / topEntryTravel(),
 			entries.length - 2,
 			entries.length - 1
 		);

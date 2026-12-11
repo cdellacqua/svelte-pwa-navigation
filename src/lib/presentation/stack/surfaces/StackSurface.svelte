@@ -2,22 +2,35 @@
 	import { clamp } from '../../../math/index.ts';
 	import type { PanelSurfaceStyle } from '../../surface-style.ts';
 
-	/** How a stack entry looks at an offset: see `StackEntryCtx.offset`. */
-	export type StackSurfaceEffect = (offset: number) => PanelSurfaceStyle;
+	export type StackSurfaceEffect = {
+		/** How a stack entry looks at an offset: see `StackEntryCtx.offset`. */
+		style(offset: number): PanelSurfaceStyle;
+		/**
+		 * How far, in pixels, `style` moves the panel from offset 0 to 1, given the panel's width. A
+		 * swipe back moves the entry from 0 to 1 over this distance, so that the panel follows the
+		 * pointer. Defaults to the width.
+		 */
+		travel?(width: number): number;
+	};
 
-	/** It slides in from the right. */
-	export const stackSlide: StackSurfaceEffect = (offset) => {
-		const progress = 1 - clamp(offset, 0, 1);
-		return {
-			panel: {
-				transform:
-					progress !== 1
-						? `translateX(min(${(1 - progress) * 100}%, ${(1 - progress) * 480}px))`
-						: undefined,
-				opacity: progress
-			},
-			backdrop: { opacity: progress }
-		};
+	const STACK_SLIDE_MAX_TRAVEL = 480;
+
+	/** It slides in from the right by its width, up to 480px, and fades in. */
+	export const stackSlide: StackSurfaceEffect = {
+		style(offset) {
+			const progress = 1 - clamp(offset, 0, 1);
+			return {
+				panel: {
+					transform:
+						progress !== 1
+							? `translateX(calc(${1 - progress} * min(100%, ${STACK_SLIDE_MAX_TRAVEL}px)))`
+							: undefined,
+					opacity: progress
+				},
+				backdrop: { opacity: progress }
+			};
+		},
+		travel: (width) => Math.min(width, STACK_SLIDE_MAX_TRAVEL)
 	};
 </script>
 
@@ -28,7 +41,8 @@
 
 	let {
 		hasBackdrop = false,
-		effect = stackSlide,
+		// Not `effect`, which would make `$effect` read as a store.
+		effect: stackEffect = stackSlide,
 		children,
 		...forward
 	}: {
@@ -39,7 +53,15 @@
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
 
 	const ctx = getStackEntryCtx();
-	const style = $derived(effect(ctx.offset));
+	const style = $derived(stackEffect.style(ctx.offset));
+	$effect(() => {
+		const travel = stackEffect.travel;
+		ctx.dragTravel = travel ? (width) => travel(width) : null;
+
+		return () => {
+			ctx.dragTravel = null;
+		};
+	});
 </script>
 
 <div {...forward} class:stack-surface={true}>
