@@ -11,6 +11,20 @@ export type ComponentAndPropsPair<T extends Record<string, unknown>> = [
 	props: T
 ];
 
+/**
+ * A component of any props, with props. A component's props are contravariant, so no narrower type
+ * accepts components with required props: `MatchingPairs` checks each pair's props instead.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyComponentAndPropsPair = ComponentAndPropsPair<any>;
+
+type PropsOf<C> = C extends Component<infer T> ? T : never;
+
+/** The pairs, each with the props of its own component. */
+export type MatchingPairs<Many extends readonly AnyComponentAndPropsPair[]> = {
+	[K in keyof Many]: ComponentAndPropsPair<PropsOf<Many[K][0]>>;
+};
+
 export type StackPushOptions = {
 	animated?: boolean;
 	dismissible?: boolean;
@@ -26,8 +40,9 @@ export type StackCtx = {
 		props: ComponentAndPropsPair<T>[1],
 		options?: StackPushOptions
 	): StackRendererEntry;
-	pushMany<Many extends Array<ComponentAndPropsPair<Record<string, unknown>>>>(
-		params: Many,
+	// `[]` makes `Many` a tuple, so that each pair is checked on its own.
+	pushMany<Many extends [] | AnyComponentAndPropsPair[]>(
+		params: Many & MatchingPairs<Many>,
 		options?: StackPushOptions
 	): void;
 	pop(returnValue?: unknown, options?: StackPopOptions): void;
