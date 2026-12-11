@@ -61,22 +61,13 @@
 		return undefined;
 	}
 
-	function visibleTabIndices(activeIndex: number, previousIndex?: number): Array<number> {
-		const visibleIndices = [activeIndex];
-		const leftIndex =
-			previousIndex !== undefined && previousIndex < activeIndex ? previousIndex : activeIndex - 1;
-		const rightIndex =
-			previousIndex !== undefined && previousIndex > activeIndex ? previousIndex : activeIndex + 1;
-
-		if (leftIndex >= 0) {
-			visibleIndices.push(leftIndex);
-		}
-
-		if (rightIndex <= tabs.length - 1) {
-			visibleIndices.push(rightIndex);
-		}
-
-		return visibleIndices;
+	/**
+	 * The tab shown, and the one it's leaving while they move. Not their neighbours: no gesture
+	 * brings them in, and a tab that hasn't been entered would be mounted for nothing, in the middle
+	 * of the transition.
+	 */
+	function visibleTabIndices(activeIndex: number, previousIndex: number): Array<number> {
+		return previousIndex === activeIndex ? [activeIndex] : [activeIndex, previousIndex];
 	}
 
 	// svelte-ignore state_referenced_locally
