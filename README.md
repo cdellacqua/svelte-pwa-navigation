@@ -99,6 +99,8 @@ Effects that don't slide can follow the pointer too: in the `/effects` demo, scr
 their bottom-left corner, and `dragOffset` solves for the angle that puts the grabbed point under the
 finger.
 
+![Effects demo](./effects.gif)
+
 `stackSlide` moves screens by their width, up to 480px, so they don't cross a whole wide screen.
 `tabSlide` shifts tabs by up to 96px and cross-fades them.
 
